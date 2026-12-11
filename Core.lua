@@ -12,6 +12,7 @@ end
 
 local function PrintHelp()
     NS.Print("Commands:")
+    NS.Print("/fbb - open or close the inventory window")
     NS.Print("/fbb scan - scan character bags and report discovered containers")
     NS.Print("/fbb bagtypes - explain detected bag families")
     NS.Print("/fbb options - open addon options (coming in a later phase)")
@@ -21,7 +22,13 @@ local function HandleSlashCommand(message)
     local command = (message or ""):match("^%s*(.-)%s*$")
     command = command:lower()
 
-    if command == "" or command == "help" then
+    if command == "" or command == "open" then
+        if NS.UI and NS.UI.Toggle then
+            NS.UI.Toggle()
+        else
+            PrintHelp()
+        end
+    elseif command == "help" then
         PrintHelp()
     elseif command == "scan" then
         if NS.Storage and NS.Storage.Refresh then
@@ -66,6 +73,9 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "BAG_UPDATE" then
         if NS.Storage and NS.Storage.Refresh then
             NS.Storage.Refresh()
+            if NS.UI and NS.UI.RefreshIfShown then
+                NS.UI.RefreshIfShown()
+            end
         end
     end
 end)
