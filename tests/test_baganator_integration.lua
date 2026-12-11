@@ -23,6 +23,7 @@ local function NewFrame()
     end
     function frame:EnableMouse(value) self.mouseEnabled = value end
     function frame:SetSize(width, height) self.width, self.height = width, height end
+    function frame:SetText(value) self.text = value end
     function frame:SetPoint(...) self.point = { ... } end
     function frame:SetFrameLevel(level) self.frameLevel = level end
     function frame:GetFrameLevel() return self.frameLevel or 1 end
@@ -88,7 +89,15 @@ _G.GameTooltip = {
     end,
 }
 
+local bagView = NewFrame()
+bagView.CloseButton = NewFrame()
+
 _G.Baganator = {
+    ViewManagement = {
+        GetBackpackFrame = function()
+            return bagView
+        end,
+    },
     Config = {
         Options = { VIEW_TYPE = "view_type" },
         value = "category",
@@ -178,6 +187,11 @@ local namespace = {
             storageRefreshes = storageRefreshes + 1
         end,
     },
+    Transfer = {
+        TransferMarkedToBank = function()
+            return true, { moved = 2, skipped = 1 }
+        end,
+    },
     ItemManager = {
         GetStateInfo = function(target)
             local value = type(target) == "table" and state or target
@@ -218,6 +232,11 @@ assert(widgetRegistration.id == "forever_better_bags_item_state", "widget has st
 assert(widgetRegistration.position.corner == "top_right", "badge uses the top-right item corner")
 assert(_G.Baganator.Config.value == "single", "Baganator is switched to Single View")
 assert(storageRefreshes == 1, "integration performs one initial storage scan")
+
+assert(namespace.BaganatorIntegration.transferButton ~= nil, "Transfer Marked button is attached to Baganator's backpack view")
+assert(namespace.BaganatorIntegration.transferButton.text == "Transfer Marked", "transfer button retains its label")
+namespace.BaganatorIntegration.transferButton.scripts.OnClick(namespace.BaganatorIntegration.transferButton)
+assert(messages[#messages]:find("2 moved, 1 skipped", 1, true), "transfer button reports the transfer result")
 
 local badge = widgetRegistration.initialize(itemButton)
 assert(badge ~= nil, "badge frame is created")
