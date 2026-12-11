@@ -63,7 +63,8 @@ The global legacy equivalents are used when present.
 - The item-management layer persists independent locked, trash and to-bank flags. Every addon-initiated move can check the lock guard; trash marking never deletes an item.
 - The personal-bank adapter reads purchased character-bank tab IDs from `C_Bank.FetchPurchasedBankTabIDs(Enum.BankType.Character)`.
 - The bank-frame **Deposit Reagents** button uses `C_Bank.AutoDepositItemsIntoBank(Enum.BankType.Character)` after checking `C_Bank.DoesBankTypeSupportAutoDeposit` when available. It follows the client's bank-tab deposit rules. Automatic invocation on `BANKFRAME_OPENED` is optional and disabled by default.
-- Marked-item transfers and guild-bank movement remain pending; they need separate destination/permission validation.
+- Guild-bank inventory is enumerated through the client GuildBank UI APIs, with only viewable tabs exposed and deposit/withdraw permissions retained as tab metadata. Its item reads are separate from `C_Container` and use the guild-bank tab APIs. Actual transfers to guild storage remain pending and require permission-aware execution.
+- Marked-item transfers between personal bags and personal bank remain pending; they need a verified transfer queue and destination validation.
 
 ## References
 
