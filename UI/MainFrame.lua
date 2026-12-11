@@ -339,13 +339,17 @@ local function CreateItemButton(parent)
     button.slotLabel:SetPoint("CENTER", button, "CENTER", 0, 0)
 
     button:SetScript("OnEnter", function(self)
+        NS.UI.hoveredItemButton = self.item and self or nil
         if self.item and self.item.itemLink and GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(self.item.itemLink)
             GameTooltip:Show()
         end
     end)
-    button:SetScript("OnLeave", function()
+    button:SetScript("OnLeave", function(self)
+        if NS.UI.hoveredItemButton == self then
+            NS.UI.hoveredItemButton = nil
+        end
         if GameTooltip then
             GameTooltip:Hide()
         end
@@ -370,10 +374,15 @@ local function CreateItemButton(parent)
         end
         if not container then return end
 
-        if item and IsModifiedClick and IsModifiedClick("SPLITSTACK") then
-            if HandleModifiedItemClick and item.itemLink and HandleModifiedItemClick(item.itemLink) then
+        if item then
+            local canMove, moveReason = NS.ItemManager.CanMove(item)
+            if not canMove then
+                NS.Print(moveReason or "This item is locked.")
                 return
             end
+        end
+
+        if item and IsModifiedClick and IsModifiedClick("SPLITSTACK") then
             local opened, splitError = NS.StackSplit.Open(
                 item, container, slot.slotIndex or item.slotIndex, self
             )
@@ -466,7 +475,10 @@ local function CreateFrameUI()
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
     end)
-    frame:SetScript("OnHide", HideContextMenu)
+    frame:SetScript("OnHide", function()
+        HideContextMenu()
+        NS.UI.hoveredItemButton = nil
+    end)
     SetPanelBackdrop(frame, 0.97)
 
     local accent = frame:CreateTexture(nil, "ARTWORK")
