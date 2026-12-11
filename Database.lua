@@ -5,14 +5,14 @@ NS.Database = NS.Database or {}
 local DEFAULTS = {
     global = {
         settings = {
-            autoDepositReagents = false,
+            autoDepositBankItems = false,
             showManagementIndicators = true,
             confirmTrash = true,
             showMinimapButton = true,
         },
     },
     characters = {},
-    schemaVersion = 1,
+    schemaVersion = 2,
 }
 
 local function CopyDefaults(source, destination)
@@ -60,6 +60,16 @@ function NS.Database.RunMigrations()
     local version = tonumber(NS.db.schemaVersion) or 0
     if version < 1 then
         NS.db.schemaVersion = 1
+        version = 1
+    end
+
+    if version < 2 then
+        local settings = NS.db.global and NS.db.global.settings or {}
+        if settings.autoDepositReagents ~= nil then
+            settings.autoDepositBankItems = settings.autoDepositReagents
+        end
+        settings.autoDepositReagents = nil
+        NS.db.schemaVersion = 2
     end
 end
 
