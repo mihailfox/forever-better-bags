@@ -148,7 +148,9 @@ namespace.Storage.RegisterAdapter({
 namespace.Storage.Refresh()
 local initial = {}
 for _, item in ipairs(namespace.Storage.items) do
-    initial[item.itemID] = item
+    if item.containerKind ~= namespace.CONTAINER_KIND.BANK then
+        initial[item.itemID] = item
+    end
 end
 database.items[initial[1001].key] = { toBank = true }
 database.items[initial[1002].key] = { toBank = true, locked = true }
