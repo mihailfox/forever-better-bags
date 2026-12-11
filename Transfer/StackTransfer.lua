@@ -101,9 +101,12 @@ local function MoveStack(item, destination)
     local sourceCount = ItemCount(sourceInfo)
     if sourceCount <= 0 then return false, 0, "Source stack no longer exists." end
     local destinationInfo = ItemAt(destination.containerIndex, destination.slotIndex)
+    local destinationLink = NS.Storage.GetContainerItemLink(
+        destination.containerIndex, destination.slotIndex
+    )
     local destinationCount = ItemCount(destinationInfo)
-    if destinationInfo and ItemID(destinationInfo,
-        NS.Storage.GetContainerItemLink(destination.containerIndex, destination.slotIndex)) ~= item.itemID then
+    if destinationInfo and (ItemID(destinationInfo, destinationLink) ~= item.itemID
+        or destinationLink ~= item.itemLink) then
         return false, 0, "Destination stack changed; refresh and retry."
     end
 
