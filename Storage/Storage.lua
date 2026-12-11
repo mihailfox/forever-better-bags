@@ -94,6 +94,7 @@ function NS.Storage.ScanContainer(descriptor)
                 keyKind = keyKind,
                 itemID = itemID,
                 itemLink = itemLink,
+                icon = info.iconFileID or info.icon,
                 count = tonumber(info.stackCount or info.count) or 1,
                 lockedByClient = info.isLocked or info.locked or false,
                 quality = info.quality,
