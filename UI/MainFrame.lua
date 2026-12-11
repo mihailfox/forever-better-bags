@@ -594,7 +594,9 @@ local function CreateFrameUI()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Transfer Marked Items")
         GameTooltip:AddLine(
-            "Moves unlocked, non-trash marked items into compatible partial stacks first, then empty character-bank slots. Any remainder is returned to its source slot. Open your personal bank first.",
+            "Moves unlocked, non-trash marked items into compatible partial stacks first, "
+                .. "then empty character-bank slots. Any remainder is returned to its source slot. "
+                .. "Open your personal bank first.",
             0.75, 0.82, 0.9, true
         )
         GameTooltip:Show()
