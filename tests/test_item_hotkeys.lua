@@ -26,18 +26,36 @@ local displayedItem = {
 namespace.Storage.items = { item }
 namespace.Storage.Refresh = function() end
 namespace.ItemManager = {
-    FLAG_STATES = { locked = 1, toBank = 2, trash = 3 },
-    STATE = { LOCKED = 1, TO_BANK = 2, TRASH = 3 },
-    ToggleFlag = function(_, flag)
-        local targetState = namespace.ItemManager.FLAG_STATES[flag]
-        currentState = currentState == targetState and 0 or targetState
+    STATE = { NONE = 0, LOCKED = 1, TO_BANK = 2, TRASH = 3 },
+    CycleState = function()
+        if currentState == 0 then
+            currentState = 1
+        elseif currentState == 1 then
+            currentState = 2
+        else
+            currentState = 0
+        end
+        return true
+    end,
+    ToggleTrashState = function()
+        currentState = currentState == 3 and 0 or 3
         return true
     end,
     GetState = function()
         return currentState
     end,
     GetStateInfo = function()
-        return { value = currentState, label = "Test state", red = 1, green = 1, blue = 1 }
+        local labels = {
+            [0] = "No change",
+            [1] = "Locked",
+            [2] = "Marked for transfer",
+            [3] = "Marked as trash / deletion candidate",
+        }
+        return {
+            value = currentState,
+            label = labels[currentState],
+            red = 1, green = 1, blue = 1,
+        }
     end,
 }
 namespace.Print = function(message)
@@ -80,13 +98,12 @@ end
 
 assert(loadfile("UI/ItemHotkeys.lua"))("ForeverBetterBags", namespace)
 
--- The item tooltip shows the live key assignments, including secondary keys and unbound actions.
+-- Tooltips list exactly the two live shortcut assignments.
 local originalGetBindingKey = _G.GetBindingKey
 local originalGetBindingText = _G.GetBindingText
 local bindingMap = {
-    FBB_TOGGLE_ITEM_LOCK = { "CTRL-L", "ALT-L" },
-    FBB_TOGGLE_ITEM_TRASH = {},
-    FBB_TOGGLE_ITEM_BANK = { "CTRL-B" },
+    FBB_CYCLE_ITEM_STATE = { "CTRL-I", "ALT-I" },
+    FBB_TOGGLE_TRASH_STATE = { "CTRL-T" },
 }
 _G.GetBindingKey = function(command)
     local keys = bindingMap[command] or {}
@@ -94,9 +111,9 @@ _G.GetBindingKey = function(command)
 end
 _G.GetBindingText = function(key)
     local labels = {
-        ["CTRL-L"] = "Ctrl+L",
-        ["ALT-L"] = "Alt+L",
-        ["CTRL-B"] = "Ctrl+B",
+        ["CTRL-I"] = "Ctrl+I",
+        ["ALT-I"] = "Alt+I",
+        ["CTRL-T"] = "Ctrl+T",
     }
     return labels[key] or key
 end
@@ -113,50 +130,54 @@ local tooltip = {
 }
 namespace.UI.AddItemShortcutTooltipLines(tooltip)
 assert(tooltip.lines[1] == "Better Bags shortcuts", "tooltip has a Better Bags shortcut heading")
-assert(tooltip.doubleLines[1][1] == "Toggle Item Lock", "tooltip lists the lock shortcut")
-assert(tooltip.doubleLines[1][2] == "Ctrl+L, Alt+L", "tooltip shows both assigned lock keys")
-assert(tooltip.doubleLines[2][2] == "Unbound", "tooltip identifies unassigned shortcuts")
-assert(tooltip.doubleLines[3][2] == "Ctrl+B", "tooltip displays the bank shortcut")
+assert(#tooltip.doubleLines == 2, "tooltip lists exactly two shortcuts")
+assert(tooltip.doubleLines[1][1] == "Cycle Item State", "tooltip lists the cycle shortcut")
+assert(tooltip.doubleLines[1][2] == "Ctrl+I, Alt+I", "tooltip shows both cycle key assignments")
+assert(tooltip.doubleLines[2][1] == "Toggle Trash State", "tooltip lists the Trash shortcut")
+assert(tooltip.doubleLines[2][2] == "Ctrl+T", "tooltip shows the Trash key assignment")
 assert(tooltip.lines[2]:find("AddOns > Better Bags", 1, true), "tooltip explains where shortcuts are configured")
 _G.GetBindingKey = originalGetBindingKey
 _G.GetBindingText = originalGetBindingText
 
 -- The focus can be a child region; the resolver must walk up to the item button.
-assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey resolves the item from mouse focus")
-assert(currentState == 1, "lock hotkey sets state 1")
-assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey toggles off")
-assert(currentState == 0, "lock hotkey returns to state 0")
+assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut resolves item from mouse focus")
+assert(currentState == 1, "cycle hotkey moves state 0 to 1")
+assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut can be repeated")
+assert(currentState == 2, "cycle hotkey moves state 1 to 2")
+assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut can complete its cycle")
+assert(currentState == 0, "cycle hotkey moves state 2 to 0")
 
-assert(namespace.UI.ToggleHoveredItemFlag("trash"), "trash hotkey sets the focused item")
-assert(currentState == 3, "trash hotkey sets state 3")
-assert(namespace.UI.ToggleHoveredItemFlag("toBank"), "bank hotkey sets the focused item")
-assert(currentState == 2, "bank hotkey replaces trash with state 2")
-assert(refreshCount == 4, "UI refreshes after successful state changes")
+currentState = 3
+assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut handles a Trash item")
+assert(currentState == 0, "cycling from Trash returns to state 0")
+
+assert(namespace.UI.ToggleHoveredItemTrashState(), "Trash shortcut resolves item from mouse focus")
+assert(currentState == 3, "Trash hotkey sets state 3")
+assert(namespace.UI.ToggleHoveredItemTrashState(), "Trash shortcut toggles off")
+assert(currentState == 0, "Trash hotkey returns to state 0")
+assert(refreshCount == 7, "UI refreshes after successful state changes")
 
 -- The IsMouseOver fallback also works if the client returns an empty focus list.
 focusedRegion = nil
 mouseOverButton = true
-assert(namespace.UI.ToggleHoveredItemFlag("trash"), "IsMouseOver fallback resolves the hovered item")
-assert(currentState == 3, "fallback selects state 3")
-assert(refreshCount == 5, "fallback refreshes the UI")
+assert(namespace.UI.CycleHoveredItemState(), "IsMouseOver fallback resolves the hovered item")
+assert(currentState == 1, "fallback cycles from state 0 to state 1")
+assert(refreshCount == 8, "fallback refreshes the UI")
 
 local previousRefreshCount = refreshCount
-assert(namespace.UI.ToggleHoveredItemFlag("invalid") == false, "unknown flags are rejected")
-assert(refreshCount == previousRefreshCount, "invalid flags do not refresh the UI")
-
--- A button can still be under the cursor after its original slot has changed.
 focusedRegion = iconRegion
 mouseOverButton = false
 namespace.Storage.items = {}
-assert(namespace.UI.ToggleHoveredItemFlag("trash") == false, "stale item locations are rejected")
-assert(currentState == 3, "stale item does not have its state changed")
+assert(namespace.UI.ToggleHoveredItemTrashState() == false, "stale item locations are rejected")
+assert(currentState == 1, "stale item does not have its state changed")
 
 -- A stale OnEnter/OnLeave cache must not be used when the cursor is elsewhere.
 namespace.UI.hoveredItemButton = button
 focusedRegion = nil
 mouseOverButton = false
-assert(namespace.UI.ToggleHoveredItemFlag("locked") == false, "shortcuts require the cursor to be over an item")
+assert(namespace.UI.CycleHoveredItemState() == false, "shortcuts require the cursor to be over an item")
 assert(messages[#messages]:find("Hover an item in Forever Better Bags", 1, true), "missing-hover message is clear")
+assert(refreshCount == previousRefreshCount, "invalid target does not refresh the UI")
 
 _G.GetMouseFoci = originalGetMouseFoci
 
