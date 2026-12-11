@@ -46,7 +46,7 @@ end
 
 local function HasProtectedEligibleItems(bankType)
     if not NS.Storage or type(NS.Storage.Refresh) ~= "function" then
-        return false, "Inventory state is unavailable; refusing bulk deposit."
+        return true, "Inventory state is unavailable; refusing bulk deposit."
     end
 
     NS.Storage.Refresh()
