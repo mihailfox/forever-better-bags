@@ -370,6 +370,19 @@ local function CreateItemButton(parent)
         end
         if not container then return end
 
+        if item and IsModifiedClick and IsModifiedClick("SPLITSTACK") then
+            if HandleModifiedItemClick and item.itemLink and HandleModifiedItemClick(item.itemLink) then
+                return
+            end
+            local opened, splitError = NS.StackSplit.Open(
+                item, container, slot.slotIndex or item.slotIndex, self
+            )
+            if not opened and splitError then
+                NS.Print(splitError)
+            end
+            return
+        end
+
         local ok, err
         if container.kind == NS.CONTAINER_KIND.GUILD_BANK_TAB then
             if type(PickupGuildBankItem) ~= "function" then
