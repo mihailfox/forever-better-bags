@@ -57,13 +57,7 @@ namespace.Item = {
     end,
 }
 namespace.Database = { GetItemState = function() return nil end }
-namespace.Storage = {
-    adapters = {},
-    containers = {},
-    items = {},
-    RegisterAdapter = function(adapter) namespace.Storage.adapters[adapter.id] = adapter end,
-    Refresh = function() end,
-}
+assert(loadfile("Storage/Storage.lua"))("ForeverBetterBags", namespace)
 namespace.UI = { RefreshIfShown = function() end }
 
 assert(loadfile("Storage/GuildBank.lua"))("ForeverBetterBags", namespace)
@@ -83,6 +77,12 @@ assert(queried[1] == 1 and not queried[2], "only viewable tab queried")
 local info = containers[1].GetItemInfo(1)
 assert(info and info.iconFileID == 123 and info.stackCount == 4, "guild item details read")
 assert(containers[1].GetItemLink(1):find("9001", 1, true), "guild item hyperlink read")
+
+local containerCount, itemCount = namespace.Storage.Refresh()
+assert(containerCount == 1, "storage engine includes one guild tab")
+assert(itemCount == 1, "storage engine reads guild bank item slots")
+assert(namespace.Storage.items[1].itemID == 9001, "guild item identity parsed")
+assert(namespace.Storage.items[1].containerKind == "guild_bank_tab", "guild item location classified")
 
 eventHandler(nil, "GUILDBANKFRAME_CLOSED")
 assert(#adapter.GetContainers() == 0, "guild bank hidden after closing")
