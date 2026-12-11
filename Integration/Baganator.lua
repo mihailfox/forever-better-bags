@@ -426,6 +426,7 @@ local function CreateTransferMarkedButton()
             GameTooltip:Hide()
         end
     end)
+    button:Show()
 
     Integration.transferButton = button
     return button
