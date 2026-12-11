@@ -13,3 +13,4 @@ ItemManager.lua
 Storage/Storage.lua
 Storage/CharacterBags.lua
 Options.lua
+UI/MainFrame.lua
