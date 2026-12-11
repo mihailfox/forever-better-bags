@@ -83,7 +83,7 @@ eventHandler(nil, "BANKFRAME_OPENED")
 assert(buttonVisible == true, "bank button appears when bank opens")
 assert(nativeCalls == 1, "manual mode does not auto-deposit")
 
-namespace.db.global.settings.autoDepositReagents = true
+namespace.db.global.settings.autoDepositBankItems = true
 eventHandler(nil, "BANKFRAME_OPENED")
 assert(nativeCalls == 2, "automatic mode deposits on bank open")
 
