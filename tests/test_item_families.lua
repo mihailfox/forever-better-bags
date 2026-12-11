@@ -19,6 +19,14 @@ equal(namespace.Item.IsCompatible(family.HERBS, 0), true, "herbs fit general bag
 
 equal(namespace.Item.GetBagKind(family.ENCHANTING), "Enchanting bag", "enchanting classification")
 equal(namespace.Item.GetBagKind(family.SOUL_SHARDS), "Soul bag / pouch", "soul bag classification")
+equal(namespace.Item.GetBagKind(family.FISHING), "Fishing bag / tackle box", "fishing bag classification")
+equal(namespace.Item.GetBagKind(family.COOKING), "Cooking bag", "cooking bag classification")
+equal(namespace.Item.GetBagKind(family.ALCHEMY), "Alchemy bag", "alchemy bag classification")
+equal(namespace.Item.GetBagKind(family.BLACKSMITHING), "Blacksmithing bag", "blacksmithing bag classification")
+equal(namespace.Item.GetBagKind(family.FIRST_AID), "First Aid bag", "first aid bag classification")
+equal(namespace.Item.GetBagKind(family.JEWELCRAFTING), "Jewelcrafting bag", "jewelcrafting bag classification")
+equal(namespace.Item.GetBagKind(family.SKINNING), "Skinning bag", "skinning bag classification")
+equal(namespace.Item.GetBagKind(family.TAILORING), "Tailoring bag", "tailoring bag classification")
 equal(namespace.Item.GetBagKind(0, namespace.CONTAINER_KIND.REAGENT_BAG), "Reagent bag", "reagent slot classification")
 
 local labels = namespace.Item.GetFamilyLabels(family.ARROWS + family.BULLETS)
