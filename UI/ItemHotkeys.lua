@@ -228,20 +228,6 @@ function NS.UI.HookItemTooltip(tooltip)
         if ok then
             NS.UI.tooltipPostCallHooked = true
         end
-    elseif not NS.UI.tooltipPostCallHooked
-        and (not TooltipDataProcessor or not TooltipDataProcessor.AddTooltipPostCall)
-        and type(tooltip.HookScript) == "function"
-    then
-        -- Compatibility fallback for genuinely Classic clients only.
-        local ok = pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", function(self)
-            local button = NS.UI.hoveredItemButton
-            if button and button.item then
-                NS.UI.AddHoveredItemTooltipLines(self, button)
-            end
-        end)
-        if ok then
-            NS.UI.tooltipPostCallHooked = true
-        end
     end
 
     if not tooltip.fbbBetterBagsClearedHooked and type(tooltip.HookScript) == "function" then
