@@ -7,6 +7,10 @@ It provides a unified view of character bags and available storage, persistent i
 ## Implemented
 
 - Unified inventory window opened with `/fbb`.
+- Unified inventory window opened with `/fbb` or a user-assigned keybinding.
+- Optional keybindings to toggle the inventory window or open Options; no keys are preassigned.
+- Native Split Stack modifier support in the inventory window, respecting the player's game setting.
+- Addon-locked stacks cannot be split through the inventory window; the lock is rechecked when the split is confirmed.
 - Backpack, four standard equipped bags, dedicated reagent bag and keyring discovery.
 - Specialty bag recognition through the client's item-family bitmasks:
   - Quivers and ammo pouches.
@@ -53,7 +57,9 @@ Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent
 - Guild-bank item movement is explicit per item; there is no background or bulk guild-bank transfer.
 - Trash marking is only a review flag. It never deletes items.
 
-Item locks protect addon-initiated bulk transfers and guild-bank deposits. Native left-click pickup/drop intentionally retains the normal client interaction model.
+Item locks protect addon-initiated bulk transfers, guild-bank deposits and stack splitting from the inventory window. Native left-click pickup/drop otherwise retains the normal client interaction model.
+
+Keybindings are registered through the client's AddOns keybinding list and intentionally have no default assignment. This avoids silently replacing keys already used by the game or other addons. The Split Stack modifier continues to use the client's own modified-click setting.
 
 ## Compatibility
 
