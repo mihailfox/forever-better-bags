@@ -138,7 +138,7 @@ local function BuildPanel()
     local settings = NS.db.global.settings
     local indicators = CreateCheckbox(
         itemCard,
-        "Show lock, trash and bank-transfer indicators",
+        "Show numeric item-state badges (0–3)",
         settings.showManagementIndicators,
         function(value)
             settings.showManagementIndicators = value
