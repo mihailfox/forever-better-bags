@@ -6,9 +6,15 @@ NS.BAG_INDEX = {
     LAST_EQUIPPED_BAG = 4,
     -- Forever 1.60.1 adds a dedicated reagent bag container.
     REAGENT_BAG = (Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag) or 5,
-    KEYRING = (Enum and Enum.BagIndex and Enum.BagIndex.Keyring) or -2,
-    BANK = (Enum and Enum.BagIndex and Enum.BagIndex.Bank) or -1,
-    BANK_BAG_CONTAINER = (Enum and Enum.BagIndex and Enum.BagIndex.Bankbag) or -4,
+    -- Forever 1.60.1 uses Mainline-style negative indices:
+    -- Accountbanktab=-3, Characterbanktab=-2, Keyring=-1.
+    KEYRING = (Enum and Enum.BagIndex and Enum.BagIndex.Keyring) or -1,
+    CHARACTER_BANK_TAB = (Enum and Enum.BagIndex and Enum.BagIndex.Characterbanktab) or -2,
+    ACCOUNT_BANK_TAB = (Enum and Enum.BagIndex and Enum.BagIndex.Accountbanktab) or -3,
+    FIRST_CHARACTER_BANK_TAB = (Enum and Enum.BagIndex and Enum.BagIndex.CharacterBankTab_1) or 6,
+    LAST_CHARACTER_BANK_TAB = (Enum and Enum.BagIndex and Enum.BagIndex.CharacterBankTab_9) or 14,
+    FIRST_ACCOUNT_BANK_TAB = (Enum and Enum.BagIndex and Enum.BagIndex.AccountBankTab_1) or 15,
+    LAST_ACCOUNT_BANK_TAB = (Enum and Enum.BagIndex and Enum.BagIndex.AccountBankTab_9) or 23,
 }
 
 -- ItemFamily values are bit flags, not mutually exclusive enum values.
