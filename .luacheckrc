@@ -20,4 +20,5 @@ globals = {
     "SlashCmdList",
     "SLASH_FOREVERBETTERBAGS1",
     "UnitName",
+    "wipe",
 }
