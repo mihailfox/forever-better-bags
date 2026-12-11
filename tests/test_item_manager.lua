@@ -42,6 +42,31 @@ assert(namespace.ItemManager.GetState(item) == 2, "transfer hotkey selects state
 assert(namespace.ItemManager.ToggleFlag(item, "toBank"), "semantic flag toggle clears its active state")
 assert(namespace.ItemManager.GetState(item) == 0, "cleared state is zero")
 
+-- The normal cycle is 0 -> 1 -> 2 -> 0 and never cycles into Trash.
+assert(namespace.ItemManager.CycleState(item), "cycle from state 0")
+assert(namespace.ItemManager.GetState(item) == 1, "cycle moves 0 to Locked")
+assert(namespace.ItemManager.CycleState(item), "cycle from state 1")
+assert(namespace.ItemManager.GetState(item) == 2, "cycle moves Locked to Transfer")
+assert(namespace.ItemManager.CycleState(item), "cycle from state 2")
+assert(namespace.ItemManager.GetState(item) == 0, "cycle moves Transfer to No change")
+assert(namespace.ItemManager.SetState(item, 3), "set Trash before cycle")
+assert(namespace.ItemManager.CycleState(item), "cycle from Trash")
+assert(namespace.ItemManager.GetState(item) == 0, "cycle from Trash returns to No change")
+
+-- The dedicated Trash action works from any state and toggles back to 0.
+assert(namespace.ItemManager.ToggleTrashState(item), "Trash from No change")
+assert(namespace.ItemManager.GetState(item) == 3, "Trash action sets state 3")
+assert(namespace.ItemManager.ToggleTrashState(item), "clear Trash")
+assert(namespace.ItemManager.GetState(item) == 0, "Trash toggles back to state 0")
+assert(namespace.ItemManager.SetState(item, 1), "set Locked before Trash")
+assert(namespace.ItemManager.ToggleTrashState(item), "Trash overrides Locked")
+assert(namespace.ItemManager.GetState(item) == 3, "Trash replaces Locked")
+assert(namespace.ItemManager.SetState(item, 2), "set Transfer before Trash")
+assert(namespace.ItemManager.ToggleTrashState(item), "Trash overrides Transfer")
+assert(namespace.ItemManager.GetState(item) == 3, "Trash replaces Transfer")
+assert(namespace.ItemManager.ToggleTrashState(item), "clear Trash after overriding another state")
+assert(namespace.ItemManager.GetState(item) == 0, "Trash toggle clears to state 0")
+
 local lockedItem = { key = "locked" }
 local transferItem = { key = "transfer" }
 local trashItem = { key = "trash" }
