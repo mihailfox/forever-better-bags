@@ -14,6 +14,7 @@ globals = {
     "C_Item",
     "ItemLocation",
     "GameTooltip",
+    "TooltipDataProcessor",
     "BankFrame",
     "BINDING_HEADER_FBB",
     "BINDING_NAME_FBB_CYCLE_ITEM_STATE",
