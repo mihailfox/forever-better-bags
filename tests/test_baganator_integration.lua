@@ -217,6 +217,7 @@ assert(widgetRegistration ~= nil, "state badge widget is registered")
 assert(widgetRegistration.id == "forever_better_bags_item_state", "widget has stable ID")
 assert(widgetRegistration.position.corner == "top_right", "badge uses the top-right item corner")
 assert(_G.Baganator.Config.value == "single", "Baganator is switched to Single View")
+assert(storageRefreshes == 1, "integration performs one initial storage scan")
 
 local badge = widgetRegistration.initialize(itemButton)
 assert(badge ~= nil, "badge frame is created")
@@ -264,7 +265,6 @@ assert(state == 3, "Trash shortcut sets state 3")
 assert(widgetRegistration.update(badge, { itemID = 1001 }), "badge updates after the state changes")
 assert(badgeFont.text == "3", "badge displays the Trash state")
 
-local refreshCountBefore = refreshRequests
 namespace.db.global.settings.showManagementIndicators = false
 assert(not widgetRegistration.update(badge, { itemID = 1001 }), "indicator option hides the state badge")
 
