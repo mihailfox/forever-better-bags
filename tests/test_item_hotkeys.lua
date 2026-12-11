@@ -161,6 +161,7 @@ local liveTooltip = {
         self.owner = owner
     end,
     SetHyperlink = function(self, link)
+        self:ClearLines()
         self.link = link
         if self.handlers.OnTooltipSetItem then
             self.handlers.OnTooltipSetItem(self)
@@ -283,10 +284,22 @@ assert(namespace.UI.CycleHoveredItemState(), "cursor geometry resolves item with
 assert(currentState == 2, "geometry-resolved item changes to state 2")
 assert(refreshCount == previousRefreshCount + 1, "geometry fallback refreshes the UI")
 
--- Moving outside every item must clear the hover target.
+-- The active hover tracker must also render the tooltip when OnEnter never fires.
+_G.GameTooltip = liveTooltip
+cursorX, cursorY = 50, 50
+namespace.UI.hoveredItemButton = nil
+namespace.UI.UpdateHoveredItemButton()
+assert(namespace.UI.hoveredItemButton == button, "cursor geometry tracks the hovered item button")
+assert(liveTooltip.shown, "active hover tracker displays the item tooltip")
+assert(liveTooltip.lines[1] == "State 2: Marked for transfer", "active tooltip displays current state")
+assert(#liveTooltip.doubleLines == 2, "active tooltip displays both shortcuts")
+
+-- Moving outside every item must clear the hover target and hide its tooltip.
 cursorX, cursorY = 150, 150
 namespace.UI.UpdateHoveredItemButton()
 assert(namespace.UI.hoveredItemButton == nil, "pointer outside the item clears hovered target")
+assert(not liveTooltip.shown, "leaving the item hides the tooltip")
+_G.GameTooltip = originalGameTooltip
 
 local noHoverRefreshCount = refreshCount
 assert(namespace.UI.CycleHoveredItemState() == false, "shortcuts require the cursor to be over an item")
