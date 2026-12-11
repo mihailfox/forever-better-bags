@@ -570,8 +570,10 @@ local function CreateFrameUI()
         end
 
         NS.Print(string.format(
-            "Bank transfer complete: %d moved, %d skipped.",
+            "Bank transfer: %d stack(s), %d item(s) moved; %d partial stack(s), %d skipped.",
             result.moved or 0,
+            result.movedCount or 0,
+            result.partial or 0,
             result.skipped or 0
         ))
         if result.errors and #result.errors > 0 then
@@ -592,7 +594,7 @@ local function CreateFrameUI()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Transfer Marked Items")
         GameTooltip:AddLine(
-            "Moves unlocked, non-trash items marked for banking into empty character-bank slots. Open your personal bank first.",
+            "Moves unlocked, non-trash marked items into compatible partial stacks first, then empty character-bank slots. Any remainder is returned to its source slot. Open your personal bank first.",
             0.75, 0.82, 0.9, true
         )
         GameTooltip:Show()
