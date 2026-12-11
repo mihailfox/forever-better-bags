@@ -43,11 +43,11 @@ end
 
 local function ItemMatchesFilter(item, filter, searchText)
     local state = NS.ItemManager.GetState(item)
-    if filter == "locked" and not (state and state.locked) then
+    if filter == "locked" and state ~= NS.ItemManager.STATE.LOCKED then
         return false
-    elseif filter == "trash" and not (state and state.trash) then
+    elseif filter == "trash" and state ~= NS.ItemManager.STATE.TRASH then
         return false
-    elseif filter == "toBank" and not (state and state.toBank) then
+    elseif filter == "toBank" and state ~= NS.ItemManager.STATE.TO_BANK then
         return false
     end
 
@@ -226,7 +226,7 @@ local function OpenItemContextMenu(item, anchor)
             menu.buttons[index] = button
         end
 
-        local clearButton = CreateTextButton(menu, "Clear All Flags", 166, 23)
+        local clearButton = CreateTextButton(menu, "Reset State (0)", 166, 23)
         clearButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -86)
         clearButton:SetScript("OnClick", function(self)
             if self.item then
@@ -331,9 +331,21 @@ local function CreateItemButton(parent)
     button.count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     button.count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
 
-    button.status = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    button.status:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -2)
-    button.status:SetJustifyH("LEFT")
+    button.stateBadge = CreateFrame("Frame", nil, button, "BackdropTemplate")
+    button.stateBadge:SetSize(16, 16)
+    button.stateBadge:SetPoint("TOPRIGHT", button, "TOPRIGHT", -1, -1)
+    button.stateBadge:SetFrameLevel(button:GetFrameLevel() + 3)
+    button.stateBadge:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = false,
+        edgeSize = 5,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+
+    button.stateBadgeText = button.stateBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    button.stateBadgeText:SetPoint("CENTER", button.stateBadge, "CENTER", 0, 0)
+    button.stateBadgeText:SetTextColor(1, 1, 1, 1)
 
     button.slotLabel = button:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     button.slotLabel:SetPoint("CENTER", button, "CENTER", 0, 0)
@@ -348,6 +360,11 @@ local function CreateItemButton(parent)
                 GameTooltip:ClearLines()
                 GameTooltip:AddLine(GetItemName(self.item))
             end
+            local stateInfo = NS.ItemManager.GetStateInfo(self.item)
+            GameTooltip:AddLine(
+                string.format("State %d: %s", stateInfo.value, stateInfo.label),
+                stateInfo.red, stateInfo.green, stateInfo.blue
+            )
             if NS.UI.AddItemShortcutTooltipLines then
                 NS.UI.AddItemShortcutTooltipLines(GameTooltip)
             end
@@ -429,10 +446,10 @@ local function RenderItemButton(button, slot)
     button.slot = slot
     button.icon:SetTexture(item and item.icon or nil)
     button.count:SetText(item and item.count and item.count > 1 and item.count or "")
-    button.status:SetText("")
     button.slotLabel:SetText(slot and slot.empty and tostring(slot.slotIndex) or "")
 
     if not item then
+        button.stateBadge:Hide()
         button:SetBackdropBorderColor(0.20, 0.23, 0.28, 0.8)
         button:SetBackdropColor(0.025, 0.03, 0.04, 0.8)
         return
@@ -440,20 +457,19 @@ local function RenderItemButton(button, slot)
 
     local settings = NS.db and NS.db.global and NS.db.global.settings
     local showIndicators = not settings or settings.showManagementIndicators ~= false
-    local state = NS.ItemManager.GetState(item)
-    local statusText = ""
-    if showIndicators and state then
-        if state.locked then
-            statusText = statusText .. "|cffffffffL|r"
-        end
-        if state.trash then
-            statusText = statusText .. "|cffff4444T|r"
-        end
-        if state.toBank then
-            statusText = statusText .. "|cff55bbffB|r"
-        end
+    local stateInfo = NS.ItemManager.GetStateInfo(item)
+    button.stateBadgeText:SetText(tostring(stateInfo.value))
+    button.stateBadge:SetBackdropColor(
+        stateInfo.red,
+        stateInfo.green,
+        stateInfo.blue,
+        stateInfo.value == 0 and 0.62 or 0.96
+    )
+    if showIndicators then
+        button.stateBadge:Show()
+    else
+        button.stateBadge:Hide()
     end
-    button.status:SetText(statusText)
 
     if item.quality and GetItemQualityColor then
         local red, green, blue = GetItemQualityColor(item.quality)
@@ -650,11 +666,12 @@ function NS.UI.RefreshFooter()
     end
     local counts = NS.ItemManager.GetCounts(NS.Storage.items)
     NS.UI.frame.footer:SetText(string.format(
-        "Items: %d    Locked: %d    Trash: %d    To Bank: %d",
+        "Items: %d    0 Clear: %d    1 Locked: %d    2 Transfer: %d    3 Trash: %d",
         counts.total,
+        counts.unchanged,
         counts.locked,
-        counts.trash,
-        counts.toBank
+        counts.toBank,
+        counts.trash
     ))
 end
 
