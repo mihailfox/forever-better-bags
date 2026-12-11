@@ -69,7 +69,7 @@ namespace.ItemManager = {
     GetState = function(item) return item.state end,
 }
 namespace.UI = { RefreshIfShown = function() end }
-namespace.db = { global = { settings = { autoDepositReagents = false } } }
+namespace.db = { global = { settings = { autoDepositBankItems = false } } }
 
 assert(loadfile("UI/BankButton.lua"))("ForeverBetterBags", namespace)
 eventHandler(nil, "ADDON_LOADED", "ForeverBetterBags")
