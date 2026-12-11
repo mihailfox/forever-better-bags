@@ -1,6 +1,7 @@
 local namespace = {}
 local cursor
-local guildCount = 3
+local guildCount = 18
+local bagItem = { itemID = 7001, count = 4 }
 local depositCalls = 0
 local withdrawCalls = 0
 local tab = { view = true, deposit = true, limit = 5, remaining = 4, stacksPerDay = 5 }
@@ -8,12 +9,20 @@ local tab = { view = true, deposit = true, limit = 5, remaining = 4, stacksPerDa
 CursorHasItem = function() return cursor ~= nil end
 C_Container = {
     PickupContainerItem = function(bag, slot)
+        assert(bag == 0 and slot == 1, "source slot")
         if cursor then
-            assert(bag == 0 and slot == 1, "return to source")
+            assert(bagItem == nil, "source slot is empty before remainder return")
+            bagItem = cursor
             cursor = nil
         else
-            cursor = { itemID = 7001, count = 4 }
+            cursor = assert(bagItem, "source item exists")
+            bagItem = nil
         end
+    end,
+}
+C_Item = {
+    GetItemInfo = function()
+        return "Test Ore", "|Hitem:7001|h[Test Ore]|h", 1, 1, 1, "Trade Goods", "Metal", 20
     end,
 }
 PickupContainerItem = C_Container.PickupContainerItem
@@ -21,8 +30,10 @@ PickupGuildBankItem = function(tabIndex, slot)
     assert(tabIndex == 1 and slot == 1, "deposit into matching guild stack")
     assert(cursor ~= nil, "deposit cursor item")
     depositCalls = depositCalls + 1
-    guildCount = guildCount + cursor.count
-    cursor = nil
+    local moved = math.min(20 - guildCount, cursor.count)
+    guildCount = guildCount + moved
+    cursor.count = cursor.count - moved
+    if cursor.count == 0 then cursor = nil end
 end
 AutoStoreGuildBankItem = function(tabIndex, slot)
     assert(tabIndex == 1 and slot == 1, "withdraw from selected guild slot")
@@ -51,8 +62,7 @@ namespace.ItemManager = {
 }
 namespace.Storage = {
     GetContainerItemInfo = function()
-        if cursor then return nil end
-        return { itemID = 7001, stackCount = 4 }
+        return bagItem and { itemID = bagItem.itemID, stackCount = bagItem.count } or nil
     end,
     Refresh = function() end,
 }
@@ -68,6 +78,8 @@ local item = {
 local ok = namespace.GuildBankTransfer.Deposit(item, 1)
 assert(ok == true, "authorized deposit starts")
 assert(depositCalls == 1 and cursor == nil, "deposit uses guild bank cursor interaction")
+assert(guildCount == 20 and bagItem and bagItem.count == 2,
+    "deposit fills a partial guild stack and returns the remainder to bags")
 
 ok = namespace.GuildBankTransfer.Withdraw(1, 1)
 assert(ok == true and withdrawCalls == 1, "authorized withdrawal uses native auto-store")
