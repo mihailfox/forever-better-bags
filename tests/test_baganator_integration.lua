@@ -24,6 +24,7 @@ local function NewFrame()
     function frame:EnableMouse(value) self.mouseEnabled = value end
     function frame:SetSize(width, height) self.width, self.height = width, height end
     function frame:SetText(value) self.text = value end
+    function frame:Show() self.shown = true end
     function frame:SetPoint(...) self.point = { ... } end
     function frame:SetFrameLevel(level) self.frameLevel = level end
     function frame:GetFrameLevel() return self.frameLevel or 1 end
@@ -235,6 +236,7 @@ assert(storageRefreshes == 1, "integration performs one initial storage scan")
 
 assert(namespace.BaganatorIntegration.transferButton ~= nil, "Transfer Marked button is attached to Baganator's backpack view")
 assert(namespace.BaganatorIntegration.transferButton.text == "Transfer Marked", "transfer button retains its label")
+assert(namespace.BaganatorIntegration.transferButton.shown, "transfer button is shown in Baganator's view")
 namespace.BaganatorIntegration.transferButton.scripts.OnClick(namespace.BaganatorIntegration.transferButton)
 assert(messages[#messages]:find("2 moved, 1 skipped", 1, true), "transfer button reports the transfer result")
 
