@@ -205,9 +205,9 @@ local function OpenItemContextMenu(item, anchor)
 
         menu.buttons = {}
         local actions = {
-            { flag = "locked", label = "Toggle Lock" },
-            { flag = "trash", label = "Mark / Unmark Trash" },
-            { flag = "toBank", label = "Mark / Unmark for Bank" },
+            { flag = "locked", label = "Set Locked (1)" },
+            { flag = "toBank", label = "Mark for Transfer (2)" },
+            { flag = "trash", label = "Mark as Trash (3)" },
         }
 
         for index, action in ipairs(actions) do
