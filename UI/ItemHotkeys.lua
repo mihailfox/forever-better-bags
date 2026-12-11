@@ -2,16 +2,9 @@ local _, NS = ...
 
 NS.UI = NS.UI or {}
 
-local FLAG_LABELS = {
-    locked = "Lock",
-    trash = "Trash",
-    toBank = "Bank mark",
-}
-
 local ITEM_SHORTCUTS = {
-    { command = "FBB_TOGGLE_ITEM_LOCK", label = "Toggle Item Lock" },
-    { command = "FBB_TOGGLE_ITEM_TRASH", label = "Toggle Item Trash Mark" },
-    { command = "FBB_TOGGLE_ITEM_BANK", label = "Toggle Item Bank Mark" },
+    { command = "FBB_CYCLE_ITEM_STATE", label = "Cycle Item State" },
+    { command = "FBB_TOGGLE_TRASH_STATE", label = "Toggle Trash State" },
 }
 
 local function FindItemButtonFromRegion(region, rootFrame)
@@ -154,13 +147,7 @@ local function GetCurrentHoveredItem(button)
     return nil
 end
 
-function NS.UI.ToggleHoveredItemFlag(flag)
-    local flagLabel = FLAG_LABELS[flag]
-    if not flagLabel then
-        NS.Print("Unknown item flag.")
-        return false
-    end
-
+local function ApplyHoveredItemAction(actionLabel, action)
     local button = GetHoveredItemButton()
     if not button or not button.item then
         NS.Print("Hover an item in Forever Better Bags before using this shortcut.")
@@ -173,15 +160,19 @@ function NS.UI.ToggleHoveredItemFlag(flag)
         return false
     end
 
-    if not NS.ItemManager.ToggleFlag(item, flag) then
-        NS.Print("Could not update the item flag.")
+    if not action(item) then
+        NS.Print("Could not update the item state.")
         return false
     end
 
-    local state = NS.ItemManager.GetState(item)
-    local enabled = state == NS.ItemManager.FLAG_STATES[flag]
+    local stateInfo = NS.ItemManager.GetStateInfo(item)
     local itemName = item.itemLink or ("Item " .. tostring(item.itemID or "?"))
-    NS.Print(string.format("%s: %s %s.", itemName, flagLabel, enabled and "enabled" or "disabled"))
+    NS.Print(string.format(
+        "%s: state %d (%s).",
+        itemName,
+        stateInfo.value,
+        stateInfo.label
+    ))
 
     if NS.UI.RefreshIfShown then
         NS.UI.RefreshIfShown()
@@ -189,4 +180,16 @@ function NS.UI.ToggleHoveredItemFlag(flag)
         NS.UI.Refresh()
     end
     return true
+end
+
+function NS.UI.CycleHoveredItemState()
+    return ApplyHoveredItemAction("Cycle Item State", function(item)
+        return NS.ItemManager.CycleState(item)
+    end)
+end
+
+function NS.UI.ToggleHoveredItemTrashState()
+    return ApplyHoveredItemAction("Toggle Trash State", function(item)
+        return NS.ItemManager.ToggleTrashState(item)
+    end)
 end
