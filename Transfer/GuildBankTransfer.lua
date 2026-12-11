@@ -50,13 +50,27 @@ local function BagItemInfo(item)
     return NS.Storage.GetContainerItemInfo(item.containerIndex, item.slotIndex)
 end
 
+local function GetMaxStack(item)
+    if C_Item and type(C_Item.GetItemInfo) == "function" then
+        local _, _, _, _, _, _, _, maxStack = C_Item.GetItemInfo(item.itemLink)
+        if tonumber(maxStack) and maxStack > 0 then return tonumber(maxStack) end
+    end
+    if type(GetItemInfo) == "function" then
+        local _, _, _, _, _, _, _, maxStack = GetItemInfo(item.itemLink)
+        if tonumber(maxStack) and maxStack > 0 then return tonumber(maxStack) end
+    end
+    return nil
+end
+
 local function FindGuildDestination(tab, item)
     local empty, partial
+    local maxStack = GetMaxStack(item)
     for slot = 1, 98 do
-        local texture, _, locked = GetGuildBankItemInfo(tab, slot)
+        local texture, count, locked = GetGuildBankItemInfo(tab, slot)
         if not texture then
             empty = empty or slot
-        elseif not locked and GetGuildBankItemLink(tab, slot) == item.itemLink then
+        elseif not locked and maxStack and (tonumber(count) or 0) < maxStack
+            and GetGuildBankItemLink(tab, slot) == item.itemLink then
             partial = partial or slot
         end
     end
