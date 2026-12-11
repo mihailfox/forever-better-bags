@@ -238,18 +238,7 @@ local function OpenItemContextMenu(item, anchor)
         end)
         menu.clearButton = clearButton
 
-        local depositButton = CreateTextButton(menu, "Deposit to Guild Bank", 166, 23)
-        depositButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -111)
-        depositButton:SetScript("OnClick", function(self)
-            if self.item and self.tab and NS.GuildBankTransfer then
-                local ok, message = NS.GuildBankTransfer.Deposit(self.item, self.tab)
-                NS.Print(message or (ok and "Deposit requested." or "Guild-bank deposit failed."))
-                HideContextMenu()
-                NS.Storage.Refresh()
-                NS.UI.Refresh()
-            end
-        end)
-        menu.depositButton = depositButton
+        menu.depositButtons = {}
 
         local withdrawButton = CreateTextButton(menu, "Withdraw to Bags", 166, 23)
         withdrawButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -136)
@@ -272,27 +261,50 @@ local function OpenItemContextMenu(item, anchor)
     end
     menu.clearButton.item = item
 
-    local selectedTab
-    for _, container in ipairs(NS.Storage.containers or {}) do
-        if container.id == (NS.UI.frame and NS.UI.frame.selectedContainer) then
-            selectedTab = container.guildBankTab
-            break
+    local depositTabs = {}
+    if item.containerKind ~= NS.CONTAINER_KIND.GUILD_BANK_TAB and NS.GuildBankTransfer then
+        for _, container in ipairs(NS.Storage.containers or {}) do
+            if container.guildBankTab and container.canDeposit then
+                depositTabs[#depositTabs + 1] = container
+            end
         end
     end
-    menu.depositButton.item = item
-    menu.depositButton.tab = selectedTab
-    if item.containerKind ~= NS.CONTAINER_KIND.GUILD_BANK_TAB
-        and selectedTab and NS.GuildBankTransfer then
-        menu.depositButton:Show()
-    else
-        menu.depositButton:Hide()
+
+    for index, container in ipairs(depositTabs) do
+        local button = menu.depositButtons[index]
+        if not button then
+            button = CreateTextButton(menu, "", 166, 23)
+            button:SetScript("OnClick", function(self)
+                if self.item and self.tab and NS.GuildBankTransfer then
+                    local ok, message = NS.GuildBankTransfer.Deposit(self.item, self.tab)
+                    NS.Print(message or (ok and "Deposit requested." or "Guild-bank deposit failed."))
+                    HideContextMenu()
+                    NS.Storage.Refresh()
+                    NS.UI.Refresh()
+                end
+            end)
+            menu.depositButtons[index] = button
+        end
+        button:SetText("Deposit: " .. tostring(container.label or ("Tab " .. container.guildBankTab)))
+        button.item = item
+        button.tab = container.guildBankTab
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -111 - ((index - 1) * 25))
+        button:Show()
     end
+    for index = #depositTabs + 1, #menu.depositButtons do
+        menu.depositButtons[index]:Hide()
+    end
+
+    menu.withdrawButton:ClearAllPoints()
+    menu.withdrawButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -111 - (#depositTabs * 25))
     if item.containerKind == NS.CONTAINER_KIND.GUILD_BANK_TAB and NS.GuildBankTransfer then
         menu.withdrawButton:Show()
     else
         menu.withdrawButton:Hide()
     end
     menu.withdrawButton.item = item
+    menu:SetHeight(145 + (#depositTabs * 25))
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 4, 0)
     menu:Show()
