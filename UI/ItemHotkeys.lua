@@ -188,23 +188,70 @@ function NS.UI.AddItemShortcutTooltipLines(tooltip)
     tooltip:AddLine("Change keys: Options > Key Bindings > AddOns > Better Bags", 0.65, 0.65, 0.65, true)
 end
 
--- Some client builds populate item tooltips after SetHyperlink() returns.
--- Hook OnTooltipSetItem so the addon lines are appended after Blizzard's item data.
+-- Forever 1.60.1 uses the modern TooltipDataProcessor pipeline.
+-- OnTooltipSetItem belongs to the old Classic UI and is not supported here.
 function NS.UI.HookItemTooltip(tooltip)
-    if not tooltip or tooltip.fbbBetterBagsHooked or type(tooltip.HookScript) ~= "function" then
+    if not tooltip then
         return
     end
 
-    tooltip:HookScript("OnTooltipSetItem", function(self)
-        local button = NS.UI.hoveredItemButton
-        if button and button.item then
-            NS.UI.AddHoveredItemTooltipLines(self, button)
+    if not NS.UI.tooltipPostCallHooked
+        and TooltipDataProcessor
+        and type(TooltipDataProcessor.AddTooltipPostCall) == "function"
+        and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
+    then
+        local callback = function(tooltipFrame, data)
+            if tooltipFrame ~= GameTooltip then
+                return
+            end
+
+            local button = NS.UI.hoveredItemButton
+            local item = button and button.item
+            if not item or not IsCursorOverButton(button) then
+                return
+            end
+
+            local tooltipItemID = data and tonumber(data.id)
+            local hoveredItemID = tonumber(item.itemID)
+            if tooltipItemID and hoveredItemID and tooltipItemID ~= hoveredItemID then
+                return
+            end
+
+            NS.UI.AddHoveredItemTooltipLines(tooltipFrame, button)
         end
-    end)
-    tooltip:HookScript("OnTooltipCleared", function(self)
-        self.fbbBetterBagsItem = nil
-    end)
-    tooltip.fbbBetterBagsHooked = true
+
+        local ok = pcall(
+            TooltipDataProcessor.AddTooltipPostCall,
+            Enum.TooltipDataType.Item,
+            callback
+        )
+        if ok then
+            NS.UI.tooltipPostCallHooked = true
+        end
+    elseif not NS.UI.tooltipPostCallHooked
+        and (not TooltipDataProcessor or not TooltipDataProcessor.AddTooltipPostCall)
+        and type(tooltip.HookScript) == "function"
+    then
+        -- Compatibility fallback for genuinely Classic clients only.
+        local ok = pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", function(self)
+            local button = NS.UI.hoveredItemButton
+            if button and button.item then
+                NS.UI.AddHoveredItemTooltipLines(self, button)
+            end
+        end)
+        if ok then
+            NS.UI.tooltipPostCallHooked = true
+        end
+    end
+
+    if not tooltip.fbbBetterBagsClearedHooked and type(tooltip.HookScript) == "function" then
+        local ok = pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", function(self)
+            self.fbbBetterBagsItem = nil
+        end)
+        if ok then
+            tooltip.fbbBetterBagsClearedHooked = true
+        end
+    end
 end
 
 function NS.UI.ResetItemTooltip(tooltip)
