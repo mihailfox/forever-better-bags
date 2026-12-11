@@ -60,7 +60,6 @@ The global legacy equivalents are used when present.
 - Character bag enumeration covers the backpack, four standard bag indexes, the dedicated Forever reagent-bag container at index 5, and the optional keyring at index -1.
 - The Forever 1.60.1 API does not expose a separate reagent-bank storage type; reagent storage is the equipped reagent bag at index 5. The native character-bank auto-deposit operation follows character-bank tab deposit rules.
 - Forever 1.60.1 uses character bank tab container IDs 6-14. These must be discovered from C_Bank.FetchPurchasedBankTabIDs(Enum.BankType.Character), not treated as the older Classic Bank=-1 / Bankbag=-4 layout.
-- Account-bank indices, where exposed, are 15-23; they are distinct from the character-bank range.
 - Guild bank is a separate adapter and API surface.
 - Item GUIDs are preferred for persistent item-state keys when the client exposes them. The fallback key includes container and slot coordinates, so a flag may not follow an item after it is moved on clients without item GUID support.
 - The item-management layer persists independent locked, trash and to-bank flags. Addon-initiated transfers reject locked items; the marked-item transfer workflow also skips trash-marked and client-locked items. Trash marking never deletes an item.
