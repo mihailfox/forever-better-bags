@@ -92,6 +92,31 @@ function NS.ItemManager.ToggleState(itemOrKey, targetState)
     return NS.ItemManager.SetState(itemOrKey, currentState == targetState and 0 or targetState)
 end
 
+-- Normal inventory management cycles only through 0, 1 and 2.
+-- Trash is deliberately not part of this cycle; when starting in state 3,
+-- cycling returns the item to the neutral state.
+function NS.ItemManager.CycleState(itemOrKey)
+    local currentState = NS.ItemManager.GetState(itemOrKey)
+    local nextState
+    if currentState == NS.ItemManager.STATE.NONE then
+        nextState = NS.ItemManager.STATE.LOCKED
+    elseif currentState == NS.ItemManager.STATE.LOCKED then
+        nextState = NS.ItemManager.STATE.TO_BANK
+    else
+        nextState = NS.ItemManager.STATE.NONE
+    end
+    return NS.ItemManager.SetState(itemOrKey, nextState)
+end
+
+-- Trash can be selected from any current state, and toggled back to neutral.
+function NS.ItemManager.ToggleTrashState(itemOrKey)
+    local currentState = NS.ItemManager.GetState(itemOrKey)
+    local nextState = currentState == NS.ItemManager.STATE.TRASH
+        and NS.ItemManager.STATE.NONE
+        or NS.ItemManager.STATE.TRASH
+    return NS.ItemManager.SetState(itemOrKey, nextState)
+end
+
 -- Compatibility helpers for actions that still use the semantic flag names.
 -- Setting a new flag replaces the previous state; clearing only clears that flag.
 function NS.ItemManager.SetFlag(itemOrKey, flag, enabled)
