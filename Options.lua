@@ -159,7 +159,8 @@ local function BuildPanel()
     local transferCard = CreateCard(
         content,
         "REAGENT TRANSFERS",
-        "Uses Forever's native character-bank auto-deposit and follows the bank tab's eligible-item deposit rules. Automatic mode is disabled by default.",
+        "Uses Forever's native character-bank auto-deposit and follows the bank tab's "
+            .. "eligible-item deposit rules. Automatic mode is disabled by default.",
         270,
         116
     )
