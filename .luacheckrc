@@ -5,6 +5,7 @@ globals = {
     "C_Bank",
     "C_Item",
     "GameTooltip",
+    "BankFrame",
     "GetItemInfo",
     "GetItemQualityColor",
     "CreateFrame",
