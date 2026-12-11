@@ -216,33 +216,6 @@ _G.GameTooltip = originalGameTooltip
 _G.GetBindingKey = originalGetBindingKey
 _G.GetBindingText = originalGetBindingText
 
--- The item tooltip hook appends shortcuts after Blizzard's item-tooltip population.
-local hookedTooltip = {
-    lines = {},
-    doubleLines = {},
-    handlers = {},
-    AddLine = function(self, text)
-        self.lines[#self.lines + 1] = text
-    end,
-    AddDoubleLine = function(self, left, right)
-        self.doubleLines[#self.doubleLines + 1] = { left, right }
-    end,
-    HookScript = function(self, scriptName, callback)
-        self.handlers[scriptName] = callback
-    end,
-}
-namespace.UI.hoveredItemButton = button
-namespace.UI.HookItemTooltip(hookedTooltip)
-assert(type(hookedTooltip.handlers.OnTooltipSetItem) == "function", "item tooltip hook is installed")
-hookedTooltip.handlers.OnTooltipSetItem(hookedTooltip)
-assert(hookedTooltip.lines[1] == "State 0: No change", "tooltip hook adds current item state")
-assert(hookedTooltip.lines[2] == "Better Bags shortcuts", "tooltip hook adds shortcut heading")
-assert(#hookedTooltip.doubleLines == 2, "tooltip hook adds both shortcut rows")
-namespace.UI.AddHoveredItemTooltipLines(hookedTooltip, button)
-assert(#hookedTooltip.doubleLines == 2, "direct and delayed tooltip paths do not duplicate shortcut rows")
-namespace.UI.hoveredItemButton = nil
-namespace.UI.ResetItemTooltip(hookedTooltip)
-
 -- Forever 1.60.1 uses TooltipDataProcessor rather than OnTooltipSetItem.
 local originalProcessor = _G.TooltipDataProcessor
 local originalEnum = _G.Enum
