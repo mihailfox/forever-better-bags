@@ -1,0 +1,118 @@
+local _, NS = ...
+
+NS.BankActions = NS.BankActions or {}
+
+local function GetCharacterBankType()
+    return Enum and Enum.BankType and Enum.BankType.Character
+end
+
+function NS.BankActions.CanAutoDeposit()
+    local bankType = GetCharacterBankType()
+    if bankType == nil or not C_Bank or not C_Bank.AutoDepositItemsIntoBank then
+        return false, "The Forever bank auto-deposit API is unavailable."
+    end
+
+    if C_Bank.DoesBankTypeSupportAutoDeposit then
+        local ok, supported = pcall(C_Bank.DoesBankTypeSupportAutoDeposit, bankType)
+        if not ok or not supported then
+            return false, "The character bank does not support auto-deposit."
+        end
+    end
+
+    return true
+end
+
+function NS.BankActions.DepositReagents()
+    local canDeposit, reason = NS.BankActions.CanAutoDeposit()
+    if not canDeposit then
+        return false, reason
+    end
+
+    local ok = pcall(C_Bank.AutoDepositItemsIntoBank, GetCharacterBankType())
+    if not ok then
+        return false, "The bank auto-deposit request failed."
+    end
+
+    return true
+end
+
+local function CreateBankButton()
+    if NS.BankActions.button or not BankFrame then
+        return NS.BankActions.button
+    end
+
+    local button = CreateFrame(
+        "Button",
+        "ForeverBetterBagsDepositReagentsButton",
+        BankFrame,
+        "UIPanelButtonTemplate"
+    )
+    button:SetSize(132, 24)
+    button:SetText("Deposit Reagents")
+    button:SetPoint("TOPRIGHT", BankFrame, "TOPRIGHT", -42, -32)
+    button:SetFrameLevel(BankFrame:GetFrameLevel() + 10)
+    button:SetScript("OnClick", function()
+        local success, reason = NS.BankActions.DepositReagents()
+        if success then
+            NS.Print("Requested reagent deposit using Forever's native character-bank auto-deposit.")
+            if NS.Storage and NS.Storage.Refresh then
+                NS.Storage.Refresh()
+            end
+            if NS.UI and NS.UI.RefreshIfShown then
+                NS.UI.RefreshIfShown()
+            end
+        else
+            NS.Print(reason or "Unable to deposit reagents.")
+        end
+    end)
+    button:SetScript("OnEnter", function(self)
+        if not GameTooltip then
+            return
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Deposit Reagents")
+        GameTooltip:AddLine(
+            "Uses Forever's native character-bank auto-deposit. Items follow the bank's deposit rules.",
+            0.75, 0.82, 0.9, true
+        )
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+    button:Hide()
+
+    NS.BankActions.button = button
+    return button
+end
+
+local eventFrame = CreateFrame("Frame")
+eventFrame:RegisterEvent("ADDON_LOADED")
+eventFrame:RegisterEvent("BANKFRAME_OPENED")
+eventFrame:RegisterEvent("BANKFRAME_CLOSED")
+
+eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
+    if event == "ADDON_LOADED" and loadedAddon ~= NS.ADDON_NAME then
+        return
+    end
+
+    local button = CreateBankButton()
+    if not button then
+        return
+    end
+
+    if event == "BANKFRAME_OPENED" then
+        button:Show()
+        local settings = NS.db and NS.db.global and NS.db.global.settings
+        if settings and settings.autoDepositReagents then
+            local success, reason = NS.BankActions.DepositReagents()
+            if not success then
+                NS.Print(reason or "Automatic reagent deposit could not be started.")
+            end
+        end
+    elseif event == "BANKFRAME_CLOSED" then
+        button:Hide()
+    end
+end)
