@@ -2,6 +2,9 @@ std = "lua51"
 max_line_length = 140
 globals = {
     "C_Container",
+    "CursorHasItem",
+    "GetCursorInfo",
+    "PickupContainerItem",
     "C_Bank",
     "C_GuildBank",
     "C_Item",
