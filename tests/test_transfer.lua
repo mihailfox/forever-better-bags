@@ -5,8 +5,11 @@ local slots = {
         [1] = { itemID = 1001, stackCount = 5, hyperlink = "|Hitem:1001|h[Test Reagent]|h" },
         [2] = { itemID = 1002, stackCount = 1, hyperlink = "|Hitem:1002|h[Locked Item]|h" },
         [3] = { itemID = 1003, stackCount = 2, hyperlink = "|Hitem:1003|h[Trash Item]|h" },
+        [4] = { itemID = 1004, stackCount = 2, hyperlink = "|Hitem:1004|h[Full Move Item]|h" },
     },
-    [6] = {},
+    [6] = {
+        [1] = { itemID = 1001, stackCount = 18, hyperlink = "|Hitem:1001|h[Test Reagent]|h" },
+    },
 }
 
 C_Container = {
@@ -26,9 +29,18 @@ C_Container = {
     PickupContainerItem = function(index, slot)
         slots[index] = slots[index] or {}
         if cursorItem then
-            assert(slots[index][slot] == nil, "destination must be empty")
-            slots[index][slot] = cursorItem
-            cursorItem = nil
+            local destination = slots[index][slot]
+            if not destination then
+                slots[index][slot] = cursorItem
+                cursorItem = nil
+            else
+                assert(destination.itemID == cursorItem.itemID, "only matching stacks may merge")
+                local capacity = 20 - destination.stackCount
+                local moved = math.min(capacity, cursorItem.stackCount)
+                destination.stackCount = destination.stackCount + moved
+                cursorItem.stackCount = cursorItem.stackCount - moved
+                if cursorItem.stackCount == 0 then cursorItem = nil end
+            end
         else
             cursorItem = assert(slots[index][slot], "source slot must contain an item")
             slots[index][slot] = nil
@@ -136,22 +148,31 @@ namespace.Storage.RegisterAdapter({
 namespace.Storage.Refresh()
 local initial = {}
 for _, item in ipairs(namespace.Storage.items) do
-    initial[item.itemID] = item
+    if item.containerKind ~= namespace.CONTAINER_KIND.BANK then
+        initial[item.itemID] = item
+    end
 end
 database.items[initial[1001].key] = { toBank = true }
 database.items[initial[1002].key] = { toBank = true, locked = true }
 database.items[initial[1003].key] = { toBank = true, trash = true }
+database.items[initial[1004].key] = { toBank = true }
 
 assert(loadfile("Transfer/Transfer.lua"))("ForeverBetterBags", namespace)
+assert(loadfile("Transfer/StackTransfer.lua"))("ForeverBetterBags", namespace)
 
 local ok, result = namespace.Transfer.TransferMarkedToBank()
 assert(ok == true, "transfer operation runs")
-assert(result.moved == 1, "eligible marked item moved")
+assert(result.moved == 2, "partial and full stacks moved")
+assert(result.movedCount == 4, "only transferred units counted")
+assert(result.partial == 1, "partially merged source stack retained")
 assert(result.skipped == 2, "locked and trash marked items skipped")
-assert(slots[0][1] == nil, "source stack removed")
-assert(slots[6][1] and slots[6][1].itemID == 1001, "item moved to bank")
+assert(slots[0][1] and slots[0][1].stackCount == 3, "unmerged remainder returned to source")
+assert(slots[6][1] and slots[6][1].stackCount == 20, "partial bank stack topped up")
+assert(slots[0][4] == nil, "fully transferred source stack removed")
+assert(slots[6][2] and slots[6][2].itemID == 1004, "full stack moved to empty bank slot")
 assert(cursorItem == nil, "cursor is clear after transfer")
-assert(database.items[initial[1001].key] == nil, "bank-transfer flag cleared after successful move")
+assert(database.items[initial[1001].key].toBank == true, "partial source remains marked for bank transfer")
+assert(database.items[initial[1004].key] == nil, "bank-transfer flag cleared after full move")
 assert(database.items[initial[1002].key].locked == true, "locked item state retained")
 assert(database.items[initial[1003].key].trash == true, "trash item state retained")
 

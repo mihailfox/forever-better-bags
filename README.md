@@ -15,12 +15,13 @@ It provides a unified view of character bags and available storage, persistent i
   - Fishing, cooking, alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families.
 - Item filters for locked, trash and bank-marked items, plus name search.
 - Persistent, independent item flags: locked, trash and to-bank.
-- Right-click item management menu.
+- Left-click item pickup/drop using the native container APIs; right-click opens the item-management menu.
+- Guild-bank item pickup and native withdraw actions, with permission checks and a deposit action for each accessible tab.
 - Character bank tabs discovered through `C_Bank.FetchPurchasedBankTabIDs`.
 - Bank-frame **Deposit Reagents** button using the client's native auto-deposit API.
 - Optional automatic bank auto-deposit when the character bank opens.
-- Marked-item transfer to verified empty character-bank slots.
-- View-only guild-bank tabs, restricted to tabs the character can view.
+- Marked-item transfer to character-bank tabs, preferring compatible partial stacks before empty slots.
+- Guild-bank deposit/withdraw actions with live tab permission and daily withdrawal-limit checks.
 - Forever-style Options panel.
 - Lua 5.1 linting, unit tests, TOC validation, ZIP packaging and GitHub Actions release workflows.
 
@@ -43,15 +44,16 @@ Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent
 - **Transfer Marked** moves only items marked for banking from character bags.
 - The personal bank must be open.
 - Locked items, client-locked items and trash-marked items are skipped.
-- The addon verifies bank eligibility and requires a compatible empty bank slot.
-- It rechecks source and destination state before moving an item.
-- The bank-transfer flag is cleared only after the move is verified.
-- Stack merging is not implemented yet; if no empty bank slot exists, the item remains in the bag.
+- The addon verifies bank eligibility and prefers compatible partial stacks before empty slots.
+- It rechecks source and destination state, restores unmerged remainders to the original source slot, and keeps the bank mark when a partial stack remains.
+- The bank-transfer flag is cleared only after the entire source stack has moved.
+- Guild-bank deposits require tab deposit permission; withdrawals require tab view and withdrawal permission, with daily limits checked immediately before the action. Withdrawals also require the target tab to be selected in the native Guild Bank window so the client reports the correct remaining count.
+- Guild-bank withdrawals use the native auto-store operation. Deposits use the native guild-bank pickup interaction when the client exposes it; the addon refuses the operation if that API is unavailable.
 - The native **Deposit Reagents** operation follows the character-bank tab's configured auto-deposit rules. It may deposit other categories enabled by those rules, not only reagents. The addon refuses to start the bulk operation when a locked or trash-marked item may be eligible, or when eligibility cannot be checked.
-- Guild-bank access is currently view-only. Guild deposits and withdrawals are not implemented.
+- Guild-bank item movement is explicit per item; there is no background or bulk guild-bank transfer.
 - Trash marking is only a review flag. It never deletes items.
 
-Item locks protect against addon-initiated movement and cleanup. They do not intercept every possible manual drag-and-drop or native client action.
+Item locks protect addon-initiated bulk transfers and guild-bank deposits. Native left-click pickup/drop intentionally retains the normal client interaction model.
 
 ## Compatibility
 

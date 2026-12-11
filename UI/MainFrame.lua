@@ -72,7 +72,7 @@ local function GetVisibleSlots()
             if selectedContainer == "all" and filter == "all" and searchText == "" then
                 -- The combined view is a compact list of occupied slots.
                 for _, item in ipairs(container.items or {}) do
-                    visible[#visible + 1] = { item = item }
+                    visible[#visible + 1] = { item = item, container = container }
                 end
             elseif selectedContainer ~= "all" and filter == "all" and searchText == "" then
                 local bySlot = {}
@@ -84,12 +84,13 @@ local function GetVisibleSlots()
                         item = bySlot[slotIndex],
                         empty = bySlot[slotIndex] == nil,
                         slotIndex = slotIndex,
+                        container = container,
                     }
                 end
             else
                 for _, item in ipairs(container.items or {}) do
                     if ItemMatchesFilter(item, filter, searchText) then
-                        visible[#visible + 1] = { item = item }
+                        visible[#visible + 1] = { item = item, container = container }
                     end
                 end
             end
@@ -196,7 +197,7 @@ local function OpenItemContextMenu(item, anchor)
     local menu = NS.UI.contextMenu
     if not menu then
         menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-        menu:SetSize(190, 132)
+        menu:SetSize(190, 182)
         menu:SetFrameStrata("DIALOG")
         menu:SetClampedToScreen(true)
         SetPanelBackdrop(menu, 0.99)
@@ -236,12 +237,74 @@ local function OpenItemContextMenu(item, anchor)
             end
         end)
         menu.clearButton = clearButton
+
+        menu.depositButtons = {}
+
+        local withdrawButton = CreateTextButton(menu, "Withdraw to Bags", 166, 23)
+        withdrawButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -136)
+        withdrawButton:SetScript("OnClick", function(self)
+            if self.item and self.item.guildBankTab and NS.GuildBankTransfer then
+                local ok, message = NS.GuildBankTransfer.Withdraw(
+                    self.item.guildBankTab, self.item.slotIndex
+                )
+                NS.Print(message or (ok and "Withdrawal requested." or "Guild-bank withdrawal failed."))
+                HideContextMenu()
+                NS.Storage.Refresh()
+                NS.UI.Refresh()
+            end
+        end)
+        menu.withdrawButton = withdrawButton
     end
 
     for _, button in ipairs(menu.buttons) do
         button.item = item
     end
     menu.clearButton.item = item
+
+    local depositTabs = {}
+    if item.containerKind ~= NS.CONTAINER_KIND.GUILD_BANK_TAB and NS.GuildBankTransfer then
+        for _, container in ipairs(NS.Storage.containers or {}) do
+            if container.guildBankTab and container.canDeposit then
+                depositTabs[#depositTabs + 1] = container
+            end
+        end
+    end
+
+    for index, container in ipairs(depositTabs) do
+        local button = menu.depositButtons[index]
+        if not button then
+            button = CreateTextButton(menu, "", 166, 23)
+            button:SetScript("OnClick", function(self)
+                if self.item and self.tab and NS.GuildBankTransfer then
+                    local ok, message = NS.GuildBankTransfer.Deposit(self.item, self.tab)
+                    NS.Print(message or (ok and "Deposit requested." or "Guild-bank deposit failed."))
+                    HideContextMenu()
+                    NS.Storage.Refresh()
+                    NS.UI.Refresh()
+                end
+            end)
+            menu.depositButtons[index] = button
+        end
+        button:SetText("Deposit: " .. tostring(container.label or ("Tab " .. container.guildBankTab)))
+        button.item = item
+        button.tab = container.guildBankTab
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -111 - ((index - 1) * 25))
+        button:Show()
+    end
+    for index = #depositTabs + 1, #menu.depositButtons do
+        menu.depositButtons[index]:Hide()
+    end
+
+    menu.withdrawButton:ClearAllPoints()
+    menu.withdrawButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -111 - (#depositTabs * 25))
+    if item.containerKind == NS.CONTAINER_KIND.GUILD_BANK_TAB and NS.GuildBankTransfer then
+        menu.withdrawButton:Show()
+    else
+        menu.withdrawButton:Hide()
+    end
+    menu.withdrawButton.item = item
+    menu:SetHeight(145 + (#depositTabs * 25))
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 4, 0)
     menu:Show()
@@ -288,12 +351,43 @@ local function CreateItemButton(parent)
         end
     end)
     button:SetScript("OnClick", function(self, mouseButton)
-        if not self.item then
+        local slot = self.slot
+        local item = self.item
+        if mouseButton == "RightButton" then
+            if item then OpenItemContextMenu(item, self) end
             return
         end
-        if mouseButton == "RightButton" then
-            OpenItemContextMenu(self.item, self)
+        if mouseButton ~= "LeftButton" or not slot then return end
+
+        local container = slot.container
+        if item then
+            for _, candidate in ipairs(NS.Storage.containers or {}) do
+                if candidate.id == item.containerID then
+                    container = candidate
+                    break
+                end
+            end
         end
+        if not container then return end
+
+        local ok, err
+        if container.kind == NS.CONTAINER_KIND.GUILD_BANK_TAB then
+            if type(PickupGuildBankItem) ~= "function" then
+                NS.Print("Guild-bank pickup is not exposed by this client.")
+                return
+            end
+            ok, err = pcall(PickupGuildBankItem, container.guildBankTab, slot.slotIndex or item.slotIndex)
+        else
+            local pickup = C_Container and C_Container.PickupContainerItem or PickupContainerItem
+            if not pickup then
+                NS.Print("Native container pickup is unavailable.")
+                return
+            end
+            ok, err = pcall(pickup, container.index, slot.slotIndex or item.slotIndex)
+        end
+        if not ok then NS.Print("Item interaction failed: " .. tostring(err)) end
+        NS.Storage.Refresh()
+        NS.UI.RefreshIfShown()
     end)
 
     return button
@@ -302,6 +396,7 @@ end
 local function RenderItemButton(button, slot)
     local item = slot and slot.item
     button.item = item
+    button.slot = slot
     button.icon:SetTexture(item and item.icon or nil)
     button.count:SetText(item and item.count and item.count > 1 and item.count or "")
     button.status:SetText("")
@@ -475,8 +570,10 @@ local function CreateFrameUI()
         end
 
         NS.Print(string.format(
-            "Bank transfer complete: %d moved, %d skipped.",
+            "Bank transfer: %d stack(s), %d item(s) moved; %d partial stack(s), %d skipped.",
             result.moved or 0,
+            result.movedCount or 0,
+            result.partial or 0,
             result.skipped or 0
         ))
         if result.errors and #result.errors > 0 then
@@ -497,7 +594,9 @@ local function CreateFrameUI()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Transfer Marked Items")
         GameTooltip:AddLine(
-            "Moves unlocked, non-trash items marked for banking into empty character-bank slots. Open your personal bank first.",
+            "Moves unlocked, non-trash marked items into compatible partial stacks first, "
+                .. "then empty character-bank slots. Any remainder is returned to its source slot. "
+                .. "Open your personal bank first.",
             0.75, 0.82, 0.9, true
         )
         GameTooltip:Show()
