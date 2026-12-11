@@ -17,8 +17,8 @@ local function IsItemProtected(item)
     if item.lockedByClient then
         return true
     end
-    local state = NS.ItemManager and NS.ItemManager.GetState(item) or item.state
-    return state and (state.locked or state.trash) or false
+    local state = NS.ItemManager and NS.ItemManager.GetState(item) or item.state or 0
+    return state == NS.ItemManager.STATE.LOCKED or state == NS.ItemManager.STATE.TRASH
 end
 
 local function IsEligibleForCharacterBank(item, bankType)
@@ -100,20 +100,23 @@ function NS.BankActions.DepositReagents()
 end
 
 local function CreateBankButton()
-    if NS.BankActions.button or not BankFrame then
+    local parent = _G.Baganator_SingleViewBankViewFrame
+        or _G.Baganator_CategoryViewBankViewFrame
+        or BankFrame
+    if NS.BankActions.button or not parent then
         return NS.BankActions.button
     end
 
     local button = CreateFrame(
         "Button",
         "ForeverBetterBagsDepositReagentsButton",
-        BankFrame,
+        parent,
         "UIPanelButtonTemplate"
     )
     button:SetSize(132, 24)
     button:SetText("Deposit Reagents")
-    button:SetPoint("TOPRIGHT", BankFrame, "TOPRIGHT", -42, -32)
-    button:SetFrameLevel(BankFrame:GetFrameLevel() + 10)
+    button:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -42, -32)
+    button:SetFrameLevel(parent:GetFrameLevel() + 10)
     button:SetScript("OnClick", function()
         local success, reason = NS.BankActions.DepositReagents()
         if success then
@@ -121,8 +124,8 @@ local function CreateBankButton()
             if NS.Storage and NS.Storage.Refresh then
                 NS.Storage.Refresh()
             end
-            if NS.UI and NS.UI.RefreshIfShown then
-                NS.UI.RefreshIfShown()
+            if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                NS.BaganatorIntegration.RefreshButtons()
             end
         else
             NS.Print(reason or "Unable to deposit reagents.")
@@ -177,8 +180,8 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
                 if NS.Storage and NS.Storage.Refresh then
                     NS.Storage.Refresh()
                 end
-                if NS.UI and NS.UI.RefreshIfShown then
-                    NS.UI.RefreshIfShown()
+                if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                    NS.BaganatorIntegration.RefreshButtons()
                 end
             end
         end

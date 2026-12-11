@@ -123,14 +123,14 @@ local function BuildPanel()
     CreateHeader(
         panel,
         NS.ADDON_TITLE,
-        "Manage bag contents, protected items and storage transfers. Changes are saved automatically."
+        "Manage item states and storage transfers in Baganator's combined bag view. Changes are saved automatically."
     )
 
-    local content = CreateScrollableContent(panel, 590)
+    local content = CreateScrollableContent(panel, 710)
     local itemCard = CreateCard(
         content,
         "ITEM MANAGEMENT",
-        "Choose how Forever Better Bags presents and protects managed items.",
+        "Show or hide the numeric state badges attached to Baganator's item buttons.",
         88,
         166
     )
@@ -138,20 +138,52 @@ local function BuildPanel()
     local settings = NS.db.global.settings
     local indicators = CreateCheckbox(
         itemCard,
-        "Show lock, trash and bank-transfer indicators",
+        "Show numeric item-state badges (0–3)",
         settings.showManagementIndicators,
         function(value)
             settings.showManagementIndicators = value
+            if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                NS.BaganatorIntegration.RefreshButtons()
+            end
         end
     )
     indicators:SetPoint("TOPLEFT", itemCard, "TOPLEFT", 18, -64)
+
+    local keyCard = CreateCard(
+        content,
+        "KEYBOARD SHORTCUTS",
+        "Assign your own keys in Options > Key Bindings > AddOns > Better Bags. " ..
+            "No default keys are assigned, so existing game and addon bindings are left untouched.",
+        270,
+        132
+    )
+    local function BindingText(command)
+        if type(GetBindingKey) ~= "function" then
+            return "Unavailable"
+        end
+        local first, second = GetBindingKey(command)
+        if first and second then
+            return first .. ", " .. second
+        end
+        return first or "Not assigned"
+    end
+    local cycleBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    cycleBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -107)
+    cycleBinding:SetText("Cycle Item State: " .. BindingText("FBB_CYCLE_ITEM_STATE"))
+    local trashBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    trashBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -127)
+    trashBinding:SetText("Toggle Trash State: " .. BindingText("FBB_TOGGLE_TRASH_STATE"))
+    panel:SetScript("OnShow", function()
+        cycleBinding:SetText("Cycle Item State: " .. BindingText("FBB_CYCLE_ITEM_STATE"))
+        trashBinding:SetText("Toggle Trash State: " .. BindingText("FBB_TOGGLE_TRASH_STATE"))
+    end)
 
     local transferCard = CreateCard(
         content,
         "BANK AUTO-DEPOSIT",
         "Uses Forever's native character-bank auto-deposit and follows the bank tab's "
             .. "eligible-item deposit rules. Automatic mode is disabled by default.",
-        270,
+        402,
         116
     )
     local autoDeposit = CreateCheckbox(
@@ -174,10 +206,10 @@ local function BuildPanel()
         404,
         150
     )
-    supportedCard:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -404)
-    supportedCard:SetPoint("TOPRIGHT", content, "TOPRIGHT", -18, -404)
+    supportedCard:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -536)
+    supportedCard:SetPoint("TOPRIGHT", content, "TOPRIGHT", -18, -536)
 
-    panel:SetHeight(650)
+    panel:SetHeight(760)
 
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
         local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)

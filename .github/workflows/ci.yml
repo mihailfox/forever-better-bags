@@ -105,6 +105,8 @@ jobs:
 
           if "ForeverBetterBags/ForeverBetterBags.toc" not in names:
               sys.exit("Addon TOC is missing from package.")
+          if "ForeverBetterBags/Bindings.xml" not in names:
+              sys.exit("Addon keybindings are missing from package.")
 
           print(f"Addon package verified: {len(names)} files.")
           PY

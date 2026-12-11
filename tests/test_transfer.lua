@@ -3,7 +3,7 @@ local cursorItem
 local slots = {
     [0] = {
         [1] = { itemID = 1001, stackCount = 5, hyperlink = "|Hitem:1001|h[Test Reagent]|h" },
-        [2] = { itemID = 1002, stackCount = 1, hyperlink = "|Hitem:1002|h[Locked Item]|h" },
+        [2] = { itemID = 1002, stackCount = 1, hyperlink = "|Hitem:1002|h[Client Locked Item]|h", locked = true },
         [3] = { itemID = 1003, stackCount = 2, hyperlink = "|Hitem:1003|h[Trash Item]|h" },
         [4] = { itemID = 1004, stackCount = 2, hyperlink = "|Hitem:1004|h[Full Move Item]|h" },
     },
@@ -89,34 +89,43 @@ function namespace.Item.GetBagKind() return "General-purpose bag" end
 
 local database = { items = {} }
 namespace.Database = {
-    GetItemState = function(key) return database.items[key] end,
-    SetItemFlag = function(key, flag, value)
-        local state = database.items[key] or {}
-        state[flag] = value and true or false
-        if not state.locked and not state.trash and not state.toBank then
+    GetItemState = function(key)
+        return database.items[key] or 0
+    end,
+    SetItemState = function(key, value)
+        if value == 0 then
             database.items[key] = nil
         else
-            database.items[key] = state
+            database.items[key] = value
         end
         return true
     end,
 }
-namespace.ItemManager = {}
-function namespace.ItemManager.GetState(item)
-    return namespace.Database.GetItemState(item.key)
+namespace.ItemManager = {
+    STATE = { NONE = 0, LOCKED = 1, TO_BANK = 2, TRASH = 3 },
+    FLAG_STATES = { locked = 1, toBank = 2, trash = 3 },
+}
+function namespace.ItemManager.GetState(itemOrKey)
+    local key = type(itemOrKey) == "table" and itemOrKey.key or itemOrKey
+    return namespace.Database.GetItemState(key)
 end
 function namespace.ItemManager.IsBankMarked(item)
-    local state = namespace.ItemManager.GetState(item)
-    return state and state.toBank == true or false
+    return namespace.ItemManager.GetState(item) == namespace.ItemManager.STATE.TO_BANK
 end
 function namespace.ItemManager.SetFlag(item, flag, value)
-    local ok = namespace.Database.SetItemFlag(item.key, flag, value)
+    local targetState = namespace.ItemManager.FLAG_STATES[flag]
+    if not targetState then return false end
+    local current = namespace.Database.GetItemState(item.key)
+    if value then
+        namespace.Database.SetItemState(item.key, targetState)
+    elseif current == targetState then
+        namespace.Database.SetItemState(item.key, 0)
+    end
     item.state = namespace.Database.GetItemState(item.key)
-    return ok
+    return true
 end
 
 assert(loadfile("Constants.lua"))("ForeverBetterBags", namespace)
--- The test namespace uses the explicit container names above.
 namespace.CONTAINER_KIND = {
     BACKPACK = "backpack",
     NORMAL_BAG = "normal_bag",
@@ -144,7 +153,7 @@ namespace.Storage.RegisterAdapter({
     end,
 })
 
--- Install state after storage snapshots have stable location-based keys.
+-- Install exclusive numeric state after storage snapshots have stable keys.
 namespace.Storage.Refresh()
 local initial = {}
 for _, item in ipairs(namespace.Storage.items) do
@@ -152,28 +161,28 @@ for _, item in ipairs(namespace.Storage.items) do
         initial[item.itemID] = item
     end
 end
-database.items[initial[1001].key] = { toBank = true }
-database.items[initial[1002].key] = { toBank = true, locked = true }
-database.items[initial[1003].key] = { toBank = true, trash = true }
-database.items[initial[1004].key] = { toBank = true }
+database.items[initial[1001].key] = 2
+database.items[initial[1002].key] = 2 -- Client lock must still block transfer.
+database.items[initial[1003].key] = 3 -- Trash is never queued for transfer.
+database.items[initial[1004].key] = 2
 
 assert(loadfile("Transfer/Transfer.lua"))("ForeverBetterBags", namespace)
 assert(loadfile("Transfer/StackTransfer.lua"))("ForeverBetterBags", namespace)
 
 local ok, result = namespace.Transfer.TransferMarkedToBank()
 assert(ok == true, "transfer operation runs")
-assert(result.moved == 2, "partial and full stacks moved")
+assert(result.moved == 2, "partial and full transfer states moved")
 assert(result.movedCount == 4, "only transferred units counted")
 assert(result.partial == 1, "partially merged source stack retained")
-assert(result.skipped == 2, "locked and trash marked items skipped")
+assert(result.skipped == 1, "client-locked transfer state is skipped")
 assert(slots[0][1] and slots[0][1].stackCount == 3, "unmerged remainder returned to source")
 assert(slots[6][1] and slots[6][1].stackCount == 20, "partial bank stack topped up")
 assert(slots[0][4] == nil, "fully transferred source stack removed")
 assert(slots[6][2] and slots[6][2].itemID == 1004, "full stack moved to empty bank slot")
 assert(cursorItem == nil, "cursor is clear after transfer")
-assert(database.items[initial[1001].key].toBank == true, "partial source remains marked for bank transfer")
-assert(database.items[initial[1004].key] == nil, "bank-transfer flag cleared after full move")
-assert(database.items[initial[1002].key].locked == true, "locked item state retained")
-assert(database.items[initial[1003].key].trash == true, "trash item state retained")
+assert(database.items[initial[1001].key] == 2, "partial source remains in state 2")
+assert(database.items[initial[1004].key] == nil, "state 2 cleared after full move")
+assert(database.items[initial[1002].key] == 2, "client-locked transfer state retained")
+assert(database.items[initial[1003].key] == 3, "state 3 remains trash-marked and is not transferred")
 
 print("Transfer tests passed.")
