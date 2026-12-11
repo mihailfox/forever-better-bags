@@ -130,8 +130,17 @@ function NS.GuildBankTransfer.Deposit(item, tab)
         return false, "Could not verify the cursor after the deposit."
     end
 
+    local after = BagItemInfo(item)
+    local afterCount = after and (tonumber(after.stackCount or after.count) or 1) or 0
+    if afterCount >= beforeCount then
+        return false, "The client did not remove any quantity from the source slot; deposit was not verified."
+    end
+
     NS.Storage.Refresh()
-    return true, "Deposit request sent. The guild-bank update event will refresh the displayed inventory."
+    return true, string.format(
+        "Deposit accepted locally; %d item(s) moved. Guild-bank updates may take a moment to synchronize.",
+        beforeCount - afterCount
+    )
 end
 
 function NS.GuildBankTransfer.Withdraw(tab, slot)
