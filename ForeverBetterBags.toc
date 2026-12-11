@@ -15,3 +15,4 @@ Storage/CharacterBags.lua
 Storage/Bank.lua
 Options.lua
 UI/MainFrame.lua
+UI/BankButton.lua
