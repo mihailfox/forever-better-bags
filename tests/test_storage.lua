@@ -38,7 +38,7 @@ namespace.BAG_INDEX = {
     FIRST_EQUIPPED_BAG = 1,
     LAST_EQUIPPED_BAG = 4,
     REAGENT_BAG = 5,
-    KEYRING = -2,
+    KEYRING = -1,
 }
 namespace.CONTAINER_KIND = {
     BACKPACK = "backpack",
