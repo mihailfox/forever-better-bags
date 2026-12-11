@@ -74,19 +74,49 @@ function NS.Storage.RegisterAdapter(adapter)
 end
 
 function NS.Storage.ScanContainer(descriptor)
-    local slots = NS.Storage.GetNumSlots(descriptor.index)
-    local family = NS.Storage.GetContainerFamily(descriptor.index)
-    local results = {}
+    local slots = descriptor.slotCount
+    if descriptor.GetNumSlots then
+        slots = descriptor.GetNumSlots(descriptor)
+    elseif not slots then
+        slots = NS.Storage.GetNumSlots(descriptor.index)
+    end
+    slots = tonumber(slots) or 0
 
+    local family = descriptor.bagFamily
+    if descriptor.GetFamily then
+        family = descriptor.GetFamily(descriptor)
+    elseif family == nil and descriptor.index ~= nil then
+        family = NS.Storage.GetContainerFamily(descriptor.index)
+    end
+    family = tonumber(family) or 0
+
+    local results = {}
     for slotIndex = 1, slots do
-        local info = NS.Storage.GetContainerItemInfo(descriptor.index, slotIndex)
+        local info
+        if descriptor.GetItemInfo then
+            info = descriptor.GetItemInfo(slotIndex, descriptor)
+        else
+            info = NS.Storage.GetContainerItemInfo(descriptor.index, slotIndex)
+        end
+
         if info then
             local itemLink = info.hyperlink or info.itemLink
-                or NS.Storage.GetContainerItemLink(descriptor.index, slotIndex)
+            if not itemLink then
+                if descriptor.GetItemLink then
+                    itemLink = descriptor.GetItemLink(slotIndex, descriptor)
+                elseif descriptor.index ~= nil then
+                    itemLink = NS.Storage.GetContainerItemLink(descriptor.index, slotIndex)
+                end
+            end
+
             local itemID = tonumber(info.itemID) or NS.Item.GetItemIDFromLink(itemLink)
-            local itemGUID = NS.Storage.GetContainerItemGUID(descriptor.index, slotIndex)
+            local itemGUID
+            if descriptor.index ~= nil then
+                itemGUID = NS.Storage.GetContainerItemGUID(descriptor.index, slotIndex)
+            end
+            local locationKey = descriptor.index or descriptor.id
             local key, keyKind = NS.Item.GetStorageKey(
-                descriptor.index, slotIndex, itemID, itemLink, itemGUID
+                locationKey, slotIndex, itemID, itemLink, itemGUID
             )
 
             local item = {
@@ -94,7 +124,7 @@ function NS.Storage.ScanContainer(descriptor)
                 keyKind = keyKind,
                 itemID = itemID,
                 itemLink = itemLink,
-                icon = info.iconFileID or info.icon,
+                icon = info.iconFileID or info.icon or info.texture,
                 count = tonumber(info.stackCount or info.count) or 1,
                 lockedByClient = info.isLocked or info.locked or false,
                 quality = info.quality,
@@ -103,17 +133,18 @@ function NS.Storage.ScanContainer(descriptor)
                 containerKind = descriptor.kind,
                 slotIndex = slotIndex,
                 bagFamily = family,
-                bagKind = NS.Item.GetBagKind(family, descriptor.kind),
+                bagKind = descriptor.bagKind or NS.Item.GetBagKind(family, descriptor.kind),
                 itemFamily = itemID and NS.Item.GetFamily(itemID) or nil,
+                isFiltered = info.isFiltered,
             }
-            item.state = NS.ItemManager and NS.ItemManager.GetState(key) or nil
+            item.state = NS.ItemManager and NS.ItemManager.GetState(key)
+                or (NS.Database and NS.Database.GetItemState(key) or nil)
             results[#results + 1] = item
         end
     end
 
     return results, slots, family
 end
-
 function NS.Storage.Refresh()
     local containerCount = 0
     local itemCount = 0
