@@ -72,7 +72,7 @@ local function GetVisibleSlots()
             if selectedContainer == "all" and filter == "all" and searchText == "" then
                 -- The combined view is a compact list of occupied slots.
                 for _, item in ipairs(container.items or {}) do
-                    visible[#visible + 1] = { item = item }
+                    visible[#visible + 1] = { item = item, container = container }
                 end
             elseif selectedContainer ~= "all" and filter == "all" and searchText == "" then
                 local bySlot = {}
@@ -84,12 +84,13 @@ local function GetVisibleSlots()
                         item = bySlot[slotIndex],
                         empty = bySlot[slotIndex] == nil,
                         slotIndex = slotIndex,
+                        container = container,
                     }
                 end
             else
                 for _, item in ipairs(container.items or {}) do
                     if ItemMatchesFilter(item, filter, searchText) then
-                        visible[#visible + 1] = { item = item }
+                        visible[#visible + 1] = { item = item, container = container }
                     end
                 end
             end
@@ -196,7 +197,7 @@ local function OpenItemContextMenu(item, anchor)
     local menu = NS.UI.contextMenu
     if not menu then
         menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-        menu:SetSize(190, 132)
+        menu:SetSize(190, 182)
         menu:SetFrameStrata("DIALOG")
         menu:SetClampedToScreen(true)
         SetPanelBackdrop(menu, 0.99)
@@ -236,12 +237,62 @@ local function OpenItemContextMenu(item, anchor)
             end
         end)
         menu.clearButton = clearButton
+
+        local depositButton = CreateTextButton(menu, "Deposit to Guild Bank", 166, 23)
+        depositButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -111)
+        depositButton:SetScript("OnClick", function(self)
+            if self.item and self.tab and NS.GuildBankTransfer then
+                local ok, message = NS.GuildBankTransfer.Deposit(self.item, self.tab)
+                NS.Print(message or (ok and "Deposit requested." or "Guild-bank deposit failed."))
+                HideContextMenu()
+                NS.Storage.Refresh()
+                NS.UI.Refresh()
+            end
+        end)
+        menu.depositButton = depositButton
+
+        local withdrawButton = CreateTextButton(menu, "Withdraw to Bags", 166, 23)
+        withdrawButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -136)
+        withdrawButton:SetScript("OnClick", function(self)
+            if self.item and self.item.guildBankTab and NS.GuildBankTransfer then
+                local ok, message = NS.GuildBankTransfer.Withdraw(
+                    self.item.guildBankTab, self.item.slotIndex
+                )
+                NS.Print(message or (ok and "Withdrawal requested." or "Guild-bank withdrawal failed."))
+                HideContextMenu()
+                NS.Storage.Refresh()
+                NS.UI.Refresh()
+            end
+        end)
+        menu.withdrawButton = withdrawButton
     end
 
     for _, button in ipairs(menu.buttons) do
         button.item = item
     end
     menu.clearButton.item = item
+
+    local selectedTab
+    for _, container in ipairs(NS.Storage.containers or {}) do
+        if container.id == (NS.UI.frame and NS.UI.frame.selectedContainer) then
+            selectedTab = container.guildBankTab
+            break
+        end
+    end
+    menu.depositButton.item = item
+    menu.depositButton.tab = selectedTab
+    if item.containerKind ~= NS.CONTAINER_KIND.GUILD_BANK_TAB
+        and selectedTab and NS.GuildBankTransfer then
+        menu.depositButton:Show()
+    else
+        menu.depositButton:Hide()
+    end
+    if item.containerKind == NS.CONTAINER_KIND.GUILD_BANK_TAB and NS.GuildBankTransfer then
+        menu.withdrawButton:Show()
+    else
+        menu.withdrawButton:Hide()
+    end
+    menu.withdrawButton.item = item
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 4, 0)
     menu:Show()
@@ -288,12 +339,43 @@ local function CreateItemButton(parent)
         end
     end)
     button:SetScript("OnClick", function(self, mouseButton)
-        if not self.item then
+        local slot = self.slot
+        local item = self.item
+        if mouseButton == "RightButton" then
+            if item then OpenItemContextMenu(item, self) end
             return
         end
-        if mouseButton == "RightButton" then
-            OpenItemContextMenu(self.item, self)
+        if mouseButton ~= "LeftButton" or not slot then return end
+
+        local container = slot.container
+        if item then
+            for _, candidate in ipairs(NS.Storage.containers or {}) do
+                if candidate.id == item.containerID then
+                    container = candidate
+                    break
+                end
+            end
         end
+        if not container then return end
+
+        local ok, err
+        if container.kind == NS.CONTAINER_KIND.GUILD_BANK_TAB then
+            if type(PickupGuildBankItem) ~= "function" then
+                NS.Print("Guild-bank pickup is not exposed by this client.")
+                return
+            end
+            ok, err = pcall(PickupGuildBankItem, container.guildBankTab, slot.slotIndex or item.slotIndex)
+        else
+            local pickup = C_Container and C_Container.PickupContainerItem or PickupContainerItem
+            if not pickup then
+                NS.Print("Native container pickup is unavailable.")
+                return
+            end
+            ok, err = pcall(pickup, container.index, slot.slotIndex or item.slotIndex)
+        end
+        if not ok then NS.Print("Item interaction failed: " .. tostring(err)) end
+        NS.Storage.Refresh()
+        NS.UI.RefreshIfShown()
     end)
 
     return button
@@ -302,6 +384,7 @@ end
 local function RenderItemButton(button, slot)
     local item = slot and slot.item
     button.item = item
+    button.slot = slot
     button.icon:SetTexture(item and item.icon or nil)
     button.count:SetText(item and item.count and item.count > 1 and item.count or "")
     button.status:SetText("")
