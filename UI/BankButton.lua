@@ -100,14 +100,17 @@ function NS.BankActions.DepositReagents()
 end
 
 local function CreateBankButton()
-    if NS.BankActions.button or not BankFrame then
+    local parent = _G.Baganator_SingleViewBankViewFrame
+        or _G.Baganator_CategoryViewBankViewFrame
+        or BankFrame
+    if NS.BankActions.button or not parent then
         return NS.BankActions.button
     end
 
     local button = CreateFrame(
         "Button",
         "ForeverBetterBagsDepositReagentsButton",
-        BankFrame,
+        parent,
         "UIPanelButtonTemplate"
     )
     button:SetSize(132, 24)
@@ -121,8 +124,8 @@ local function CreateBankButton()
             if NS.Storage and NS.Storage.Refresh then
                 NS.Storage.Refresh()
             end
-            if NS.UI and NS.UI.RefreshIfShown then
-                NS.UI.RefreshIfShown()
+            if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                NS.BaganatorIntegration.RefreshButtons()
             end
         else
             NS.Print(reason or "Unable to deposit reagents.")
@@ -177,8 +180,8 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
                 if NS.Storage and NS.Storage.Refresh then
                     NS.Storage.Refresh()
                 end
-                if NS.UI and NS.UI.RefreshIfShown then
-                    NS.UI.RefreshIfShown()
+                if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                    NS.BaganatorIntegration.RefreshButtons()
                 end
             end
         end
