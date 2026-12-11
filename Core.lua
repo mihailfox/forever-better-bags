@@ -15,18 +15,18 @@ function NS.Print(message)
 end
 
 function FBB_CycleItemState()
-    if NS.UI and NS.UI.CycleHoveredItemState then
-        NS.UI.CycleHoveredItemState()
-    elseif NS.Print then
-        NS.Print("Hover an item in Forever Better Bags first.")
+    if NS.BaganatorIntegration and NS.BaganatorIntegration.CycleHoveredItemState then
+        NS.BaganatorIntegration.CycleHoveredItemState()
+    else
+        NS.Print("Baganator integration is not available.")
     end
 end
 
 function FBB_ToggleTrashState()
-    if NS.UI and NS.UI.ToggleHoveredItemTrashState then
-        NS.UI.ToggleHoveredItemTrashState()
-    elseif NS.Print then
-        NS.Print("Hover an item in Forever Better Bags first.")
+    if NS.BaganatorIntegration and NS.BaganatorIntegration.ToggleHoveredItemTrashState then
+        NS.BaganatorIntegration.ToggleHoveredItemTrashState()
+    else
+        NS.Print("Baganator integration is not available.")
     end
 end
 
@@ -43,10 +43,21 @@ local function HandleSlashCommand(message)
     command = command:lower()
 
     if command == "" or command == "open" then
-        if NS.UI and NS.UI.Toggle then
-            NS.UI.Toggle()
+        local integration = NS.BaganatorIntegration
+        local view = Baganator and Baganator.ViewManagement
+            and Baganator.ViewManagement.GetBackpackFrame
+            and Baganator.ViewManagement.GetBackpackFrame()
+        local callbacks = Baganator and Baganator.CallbackRegistry
+        if view and callbacks then
+            if view:IsShown() then
+                callbacks:TriggerEvent("BagHide")
+            else
+                callbacks:TriggerEvent("BagShow")
+            end
+        elseif integration and not integration.initialized then
+            NS.Print("Baganator is required for the combined inventory UI.")
         else
-            PrintHelp()
+            NS.Print("Baganator's combined backpack view is unavailable.")
         end
     elseif command == "help" then
         PrintHelp()
@@ -56,6 +67,9 @@ local function HandleSlashCommand(message)
             NS.Print(string.format("Scanned %d supported containers; found %d occupied slots.", containers, itemCount))
             if NS.Storage.PrintSummary then
                 NS.Storage.PrintSummary()
+            end
+            if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                NS.BaganatorIntegration.RefreshButtons()
             end
         else
             NS.Print("Storage scanner is not initialized.")
@@ -93,8 +107,8 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "BAG_UPDATE" then
         if NS.Storage and NS.Storage.Refresh then
             NS.Storage.Refresh()
-            if NS.UI and NS.UI.RefreshIfShown then
-                NS.UI.RefreshIfShown()
+            if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                NS.BaganatorIntegration.RefreshButtons()
             end
         end
     end
