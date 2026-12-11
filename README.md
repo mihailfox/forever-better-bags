@@ -2,39 +2,64 @@
 
 **Forever Better Bags** is an inventory-management addon for World of Warcraft Forever.
 
-It is designed to manage character bags and supported storage locations through a consistent interface, with persistent item protection and transfer preferences.
+It provides a unified view of character bags and available storage, persistent item-management flags, and guarded transfers to the character bank. The interface uses native WoW FrameXML and follows the Forever UI visual language.
 
-## Planned functionality
+## Implemented
 
-- Manage character backpack and equipped bags.
-- Recognize normal bags, quivers, ammo pouches, soul bags, reagent bags and profession-specific bags (including herb, mining, enchanting, leatherworking, engineering, inscription, fishing, cooking, alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families).
-- Support Forever's dedicated reagent-bag equipment slot (BagIndex 5) and display its contents separately from normal bags.
-- Lock items, mark trash and mark items for bank transfer.
-- Integrate character bank tabs (through the Forever bank API), the dedicated reagent-bag container, keyring and viewable guild-bank tabs.
-- Provide a unified inventory interface with Forever-native styling.
-- Configure behaviour and appearance through addon options.
+- Unified inventory window opened with `/fbb`.
+- Backpack, four standard equipped bags, dedicated reagent bag and keyring discovery.
+- Specialty bag recognition through the client's item-family bitmasks:
+  - Quivers and ammo pouches.
+  - Soul bags and pouches.
+  - Herb, mining, enchanting, leatherworking, engineering, inscription and gem bags.
+  - Fishing, cooking, alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families.
+- Item filters for locked, trash and bank-marked items, plus name search.
+- Persistent, independent item flags: locked, trash and to-bank.
+- Right-click item management menu.
+- Character bank tabs discovered through `C_Bank.FetchPurchasedBankTabIDs`.
+- Bank-frame **Deposit Reagents** button using the client's native auto-deposit API.
+- Optional automatic bank auto-deposit when the character bank opens.
+- Marked-item transfer to verified empty character-bank slots.
+- View-only guild-bank tabs, restricted to tabs the character can view.
+- Forever-style Options panel.
+- Lua 5.1 linting, unit tests, TOC validation, ZIP packaging and GitHub Actions release workflows.
 
-## Bag and container model
+## Storage model
 
-Bag compatibility is derived from the client's item-family metadata wherever available. The addon must not assume that every equipped bag accepts every item.
+Bag compatibility is derived from the client's item-family metadata wherever available. The addon distinguishes container location from container family.
 
-The model distinguishes:
-- **Container location:** backpack, one of the four standard bag slots, the dedicated reagent-bag container, bank, keyring or guild-bank tab.
-- **Container family:** the item-family bitmask returned by the client for a bag.
-- **Bag kind:** a user-facing classification such as quiver, ammo pouch, soul bag, herb bag, mining bag, enchanting bag, leatherworking bag, engineering bag or reagent bag.
-- **Item state:** independent lock, trash and bank-transfer flags.
+The model includes:
+- **Character bags:** backpack and four standard equipped bag slots.
+- **Specialty bags:** quivers, ammo pouches, soul bags and profession-specific bags, identified by item-family flags.
+- **Reagent bag:** Forever's dedicated equipped reagent-bag slot (BagIndex 5), displayed separately from normal bags.
+- **Keyring:** BagIndex -1, when exposed by the client.
+- **Character bank:** purchased character-bank tabs returned by the Forever bank API.
+- **Guild bank:** viewable guild-bank tabs.
 
-The dedicated reagent-bag slot in Forever is not the same thing as an ordinary profession bag equipped in one of the four standard bag slots. Forever 1.60.1 exposes this equipped reagent bag, rather than a separate reagent-bank storage type.
+Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent-bank storage type or Reagent bank type. The addon therefore names the storage tab **Reagent Bag**.
+
+## Transfer behaviour and safeguards
+
+- **Transfer Marked** moves only items marked for banking from character bags.
+- The personal bank must be open.
+- Locked items, client-locked items and trash-marked items are skipped.
+- The addon verifies bank eligibility and requires a compatible empty bank slot.
+- It rechecks source and destination state before moving an item.
+- The bank-transfer flag is cleared only after the move is verified.
+- Stack merging is not implemented yet; if no empty bank slot exists, the item remains in the bag.
+- The native **Deposit Reagents** operation follows the character-bank tab's configured auto-deposit rules. It may deposit other categories enabled by those rules, not only reagents. The addon refuses to start the bulk operation when a locked or trash-marked item may be eligible, or when eligibility cannot be checked.
+- Guild-bank access is currently view-only. Guild deposits and withdrawals are not implemented.
+- Trash marking is only a review flag. It never deletes items.
+
+Item locks protect against addon-initiated movement and cleanup. They do not intercept every possible manual drag-and-drop or native client action.
 
 ## Compatibility
 
 Target client: World of Warcraft Forever 1.60.1 (Interface 16001).
 
-Optional APIs and storage locations are feature-detected. The addon must degrade gracefully when a client build does not expose a particular API.
+The project targets Lua 5.1 and native WoW FrameXML. Optional APIs and storage locations are feature-detected where practical. The addon should degrade gracefully when a client build does not expose a particular API.
 
 ## Development
-
-The project targets Lua 5.1 and native WoW FrameXML.
 
 Run tests and package validation:
 
@@ -43,13 +68,15 @@ lua tests/run.lua
 python3 scripts/validate_toc.py --package-output dist/ForeverBetterBags.zip
 ```
 
-## Release
+GitHub Actions runs syntax validation, Luacheck, unit tests, TOC validation and package isolation checks on pushes and pull requests.
+
+## Releases
 
 Release ZIP: `ForeverBetterBags.zip`
 
 Git tags use semantic versioning: `vX.Y.Z`.
 
-CurseForge publishing uses the GitHub Actions variables/secrets:
+CurseForge publishing uses these GitHub Actions secrets and variables:
 - `CF_API_TOKEN` (secret)
 - `CF_PROJECT_ID` (secret)
 - `CF_GAME_VERSION` (variable)
