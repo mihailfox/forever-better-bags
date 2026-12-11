@@ -2,12 +2,6 @@ local _, NS = ...
 
 NS.ItemManager = NS.ItemManager or {}
 
-local VALID_FLAGS = {
-    locked = true,
-    trash = true,
-    toBank = true,
-}
-
 local FLAG_STATES = {
     locked = 1,
     toBank = 2,
