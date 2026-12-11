@@ -11,7 +11,7 @@ local slotCounts = {
     [3] = 12,
     [4] = 14,
     [5] = 6,
-    [-2] = 0,
+    [-1] = 12,
 }
 local families = {
     [0] = 0,
@@ -20,6 +20,7 @@ local families = {
     [3] = 4,
     [4] = 1024,
     [5] = 0,
+    [-1] = 256,
 }
 
 C_Container = {
@@ -52,6 +53,7 @@ namespace.ITEM_FAMILY_INFO = {
     { flag = 4, label = "Soul bag / pouch" },
     { flag = 64, label = "Enchanting bag" },
     { flag = 1024, label = "Mining bag" },
+    { flag = 256, label = "Keyring-compatible storage" },
 }
 namespace.Item = {}
 function namespace.Item.GetBagKind(family, kind)
@@ -77,7 +79,7 @@ assert(loadfile("Storage/Storage.lua"))("ForeverBetterBags", namespace)
 assert(loadfile("Storage/CharacterBags.lua"))("ForeverBetterBags", namespace)
 
 local containerCount, itemCount = namespace.Storage.Refresh()
-assert(containerCount == 6, "backpack, four equipped bags and reagent bag should be enumerated")
+assert(containerCount == 7, "backpack, four equipped bags, reagent bag and keyring should be enumerated")
 assert(itemCount == 1, "one populated item slot should be found")
 
 local byID = {}
@@ -88,6 +90,6 @@ assert(byID["reagent-bag"] ~= nil, "dedicated reagent bag container detected")
 assert(byID["bag-2"].bagKind == "Ammo pouch", "ammo pouch family detected")
 assert(byID["bag-3"].bagKind == "Soul bag / pouch", "soul bag family detected")
 assert(byID["bag-4"].bagKind == "Mining bag", "mining bag family detected")
-assert(byID["keyring"] == nil, "missing keyring is omitted")
+assert(byID["keyring"] ~= nil, "keyring container detected at Forever index -1")
 
 print("Storage tests passed.")
