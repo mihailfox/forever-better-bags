@@ -2,12 +2,12 @@
 
 **Forever Better Bags** is an inventory-management addon for World of Warcraft Forever.
 
-It provides a unified view of character bags and available storage, persistent item-management flags, and guarded transfers to the character bank. The interface uses native WoW FrameXML and follows the Forever UI visual language.
+It provides a unified view of character bags and available storage, persistent numeric item-management states, and guarded transfers to the character bank. The interface uses native WoW FrameXML and follows the Forever UI visual language.
 
 ## Implemented
 
 - Unified inventory window opened with `/fbb`.
-- Optional keybindings to toggle the hovered item's lock, trash and bank marks; no keys are preassigned.
+- Two optional item-state keybindings: cycle through No change → Locked → Transfer → No change, and independently toggle the Trash state; no keys are preassigned.
 - Native Split Stack modifier support in the inventory window, respecting the player's game setting.
 - Addon-locked items cannot be picked up, moved, split or transferred through the Forever Better Bags window; the lock is rechecked before split confirmation.
 - Backpack, four standard equipped bags, dedicated reagent bag and keyring discovery.
@@ -60,13 +60,12 @@ Each item has exactly one management state: 0 (no change, grey), 1 (locked, ambe
 
 ## Keybindings
 
-The three independently configurable shortcuts appear under **Options → Key Bindings → AddOns → Better Bags**:
+The two independently configurable shortcuts appear under **Options → Key Bindings → AddOns → Better Bags**:
 
-- **Toggle Item Lock**
-- **Toggle Item Trash Mark**
-- **Toggle Item Bank Mark**
+- **Cycle Item State:** 0 → 1 → 2 → 0. If the item is currently in state 3 (Trash), cycling returns it to state 0.
+- **Toggle Trash State:** any state → 3; state 3 → 0.
 
-They intentionally have no default assignment. Each shortcut sets or clears its corresponding exclusive state on the item currently under the cursor in the Forever Better Bags grid. The item hover tooltip shows the current numeric state and all three shortcut assignments, including secondary keys and unassigned actions. The Split Stack modifier continues to use the client's own modified-click setting.
+They intentionally have no default assignment. The normal cycle never enters Trash, which keeps deletion candidates separate from routine inventory management. The item hover tooltip shows the current numeric state and both shortcut assignments, including secondary keys and unassigned actions. The Split Stack modifier continues to use the client's own modified-click setting.
 
 ## Compatibility
 
