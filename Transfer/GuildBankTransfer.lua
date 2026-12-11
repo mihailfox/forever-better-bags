@@ -24,7 +24,7 @@ end
 
 local function GetTabPermissions(tab)
     if not IsGuildBankOpen() then return nil, "Open the guild bank first." end
-    local name, icon, canView, canDeposit, dailyLimit, remaining =
+    local name, _, canView, canDeposit, dailyLimit, remaining =
         GetGuildBankTabInfo(tab)
     if not canView then return nil, "This guild-bank tab is not viewable." end
 
@@ -36,7 +36,7 @@ local function GetTabPermissions(tab)
         remaining = tonumber(remaining) or 0,
     }
     if type(GetGuildBankTabPermissions) == "function" then
-        local ok, view, deposit, edit, stacksPerDay = pcall(GetGuildBankTabPermissions, tab)
+        local ok, view, deposit, _, stacksPerDay = pcall(GetGuildBankTabPermissions, tab)
         if ok then
             permission.canView = view and true or false
             permission.canDeposit = deposit and true or false
@@ -53,7 +53,7 @@ end
 local function FindGuildDestination(tab, item)
     local empty, partial
     for slot = 1, 98 do
-        local texture, count, locked = GetGuildBankItemInfo(tab, slot)
+        local texture, _, locked = GetGuildBankItemInfo(tab, slot)
         if not texture then
             empty = empty or slot
         elseif not locked and GetGuildBankItemLink(tab, slot) == item.itemLink then
