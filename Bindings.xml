@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Bindings>
-    <Binding name="FBB_TOGGLE_INVENTORY" header="FBB">FBB_ToggleInventory()</Binding>
-    <Binding name="FBB_OPEN_OPTIONS">FBB_OpenOptions()</Binding>
     <Binding name="FBB_TOGGLE_ITEM_LOCK">FBB_ToggleItemFlag("locked")</Binding>
     <Binding name="FBB_TOGGLE_ITEM_TRASH">FBB_ToggleItemFlag("trash")</Binding>
     <Binding name="FBB_TOGGLE_ITEM_BANK">FBB_ToggleItemFlag("toBank")</Binding>
