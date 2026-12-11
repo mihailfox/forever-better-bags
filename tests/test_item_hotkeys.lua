@@ -45,31 +45,76 @@ namespace.UI.RefreshIfShown = function()
     refreshCount = refreshCount + 1
 end
 
+local addonFrame = {}
+local gridFrame = {
+    GetParent = function()
+        return addonFrame
+    end,
+}
+local button = {
+    item = displayedItem,
+    slot = { slotIndex = displayedItem.slotIndex },
+    GetParent = function()
+        return gridFrame
+    end,
+}
+local iconRegion = {
+    GetParent = function()
+        return button
+    end,
+}
+local focusedRegion = iconRegion
+local mouseOverButton = false
+button.IsMouseOver = function()
+    return mouseOverButton
+end
+addonFrame.itemButtons = { button }
+namespace.UI.frame = addonFrame
+
+local originalGetMouseFoci = _G.GetMouseFoci
+_G.GetMouseFoci = function()
+    return focusedRegion and { focusedRegion } or {}
+end
+
 assert(loadfile("UI/ItemHotkeys.lua"))("ForeverBetterBags", namespace)
 
-local button = { item = displayedItem }
-namespace.UI.hoveredItemButton = button
-
-assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey toggles the hovered item")
+-- The focus can be a child region; the resolver must walk up to the item button.
+assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey resolves the item from mouse focus")
 assert(flags.locked == true, "lock flag enabled")
 assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey toggles off")
 assert(flags.locked == false, "lock flag disabled")
 
-assert(namespace.UI.ToggleHoveredItemFlag("trash"), "trash hotkey toggles the hovered item")
+assert(namespace.UI.ToggleHoveredItemFlag("trash"), "trash hotkey toggles the focused item")
 assert(flags.trash == true, "trash flag enabled")
-assert(namespace.UI.ToggleHoveredItemFlag("toBank"), "bank hotkey toggles the hovered item")
+assert(namespace.UI.ToggleHoveredItemFlag("toBank"), "bank hotkey toggles the focused item")
 assert(flags.toBank == true, "bank flag enabled")
 assert(refreshCount == 4, "UI refreshes after successful flag changes")
+
+-- The IsMouseOver fallback also works if the client returns an empty focus list.
+focusedRegion = nil
+mouseOverButton = true
+assert(namespace.UI.ToggleHoveredItemFlag("trash"), "IsMouseOver fallback resolves the hovered item")
+assert(flags.trash == false, "fallback toggles the flag")
+assert(refreshCount == 5, "fallback refreshes the UI")
 
 local previousRefreshCount = refreshCount
 assert(namespace.UI.ToggleHoveredItemFlag("invalid") == false, "unknown flags are rejected")
 assert(refreshCount == previousRefreshCount, "invalid flags do not refresh the UI")
 
+-- A button can still be under the cursor after its original slot has changed.
+focusedRegion = iconRegion
+mouseOverButton = false
 namespace.Storage.items = {}
 assert(namespace.UI.ToggleHoveredItemFlag("trash") == false, "stale item locations are rejected")
-assert(flags.trash == true, "stale item does not have its flag changed")
+assert(flags.trash == false, "stale item does not have its flag changed")
 
-namespace.UI.hoveredItemButton = nil
-assert(namespace.UI.ToggleHoveredItemFlag("locked") == false, "shortcuts require a hovered item")
+-- A stale OnEnter/OnLeave cache must not be used when the cursor is elsewhere.
+namespace.UI.hoveredItemButton = button
+focusedRegion = nil
+mouseOverButton = false
+assert(namespace.UI.ToggleHoveredItemFlag("locked") == false, "shortcuts require the cursor to be over an item")
+assert(messages[#messages]:find("Hover an item in Forever Better Bags", 1, true), "missing-hover message is clear")
+
+_G.GetMouseFoci = originalGetMouseFoci
 
 print("Item-hotkey tests passed.")
