@@ -1,6 +1,7 @@
 std = "lua51"
 max_line_length = 140
 globals = {
+    "Baganator",
     "C_Container",
     "CursorHasItem",
     "GetCursorInfo",
