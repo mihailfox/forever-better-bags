@@ -15,5 +15,6 @@ globals = {
     "GetItemFamily",
     "GetRealmName",
     "SlashCmdList",
+    "SLASH_FOREVERBETTERBAGS1",
     "UnitName",
 }
