@@ -7,29 +7,26 @@ local ITEM_SHORTCUTS = {
     { command = "FBB_TOGGLE_TRASH_STATE", label = "Toggle Trash State" },
 }
 
-local function FindItemButtonFromRegion(region, rootFrame)
+local function FindItemButtonFromRegion(region)
     local current = region
-    local candidate
 
-    while current and current ~= rootFrame do
+    -- Mouse-focus results can include a texture or child frame. Walk upward and
+    -- stop as soon as the custom inventory item button is found; do not assume
+    -- the client's returned region hierarchy terminates at the top-level frame.
+    while current do
         if current.item and current.slot then
-            candidate = current
+            return current
         end
 
-        if type(current.GetParent) ~= "function" then
-            return nil
-        end
-
-        local ok, parent = pcall(current.GetParent, current)
-        if not ok then
-            return nil
+        local ok, parent = pcall(function()
+            return current:GetParent()
+        end)
+        if not ok or not parent or parent == current then
+            break
         end
         current = parent
     end
 
-    if current == rootFrame then
-        return candidate
-    end
     return nil
 end
 
@@ -51,7 +48,7 @@ local function GetHoveredItemButton()
     if type(GetMouseFocus) == "function" then
         local ok, focusRegion = pcall(GetMouseFocus)
         if ok and focusRegion then
-            local button = FindItemButtonFromRegion(focusRegion, frame)
+            local button = FindItemButtonFromRegion(focusRegion)
             if button then
                 return button
             end
@@ -62,7 +59,7 @@ local function GetHoveredItemButton()
         local ok, focusRegions = pcall(GetMouseFoci)
         if ok and type(focusRegions) == "table" then
             for _, region in ipairs(focusRegions) do
-                local button = FindItemButtonFromRegion(region, frame)
+                local button = FindItemButtonFromRegion(region)
                 if button then
                     return button
                 end
