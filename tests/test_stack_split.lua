@@ -77,7 +77,7 @@ assert(splitCalls[1].bag == 0 and splitCalls[1].slot == 3 and splitCalls[1].amou
 
 opened = nil
 ok = namespace.StackSplit.Open(item, container, 3, button)
-assert(ok == true, "second split dialog opens")
+assert(ok == true and opened ~= nil, "second split dialog opens")
 locked = true
 assert(button.SplitStack(button, 4) == false, "a lock added after opening must block confirmation")
 assert(#splitCalls == 1, "late lock must prevent the native split API call")
@@ -85,7 +85,7 @@ locked = false
 
 opened = nil
 ok = namespace.StackSplit.Open(item, container, 3, button)
-assert(ok == true, "third split dialog opens")
+assert(ok == true and opened ~= nil, "third split dialog opens")
 currentLink = "|Hitem:2002|h[Different Item]|h"
 assert(button.SplitStack(button, 4) == false, "a changed source slot must block confirmation")
 assert(#splitCalls == 1, "stale source must prevent the native split API call")
