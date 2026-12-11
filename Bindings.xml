@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Bindings>
-    <Binding name="FBB_TOGGLE_ITEM_LOCK" category="BINDING_HEADER_FBB">FBB_ToggleItemFlag("locked")</Binding>
-    <Binding name="FBB_TOGGLE_ITEM_TRASH" category="BINDING_HEADER_FBB">FBB_ToggleItemFlag("trash")</Binding>
-    <Binding name="FBB_TOGGLE_ITEM_BANK" category="BINDING_HEADER_FBB">FBB_ToggleItemFlag("toBank")</Binding>
+    <Binding name="FBB_CYCLE_ITEM_STATE" category="BINDING_HEADER_FBB">FBB_CycleItemState()</Binding>
+    <Binding name="FBB_TOGGLE_TRASH_STATE" category="BINDING_HEADER_FBB">FBB_ToggleTrashState()</Binding>
 </Bindings>
