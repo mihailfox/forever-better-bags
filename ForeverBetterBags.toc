@@ -9,6 +9,7 @@ Core.lua
 Constants.lua
 Database.lua
 Item.lua
+ItemManager.lua
 Storage/Storage.lua
 Storage/CharacterBags.lua
 Options.lua
