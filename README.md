@@ -66,7 +66,7 @@ The three independently configurable shortcuts appear under **Options → Key Bi
 - **Toggle Item Trash Mark**
 - **Toggle Item Bank Mark**
 
-They intentionally have no default assignment. Each shortcut resolves the item currently under the cursor in the Forever Better Bags grid using the client's live mouse-focus list. This avoids silently replacing keys already used by the game or other addons. The Split Stack modifier continues to use the client's own modified-click setting.
+They intentionally have no default assignment. Each shortcut resolves the item currently under the cursor in the Forever Better Bags grid using the client's live mouse-focus list. This avoids silently replacing keys already used by the game or other addons. The item hover tooltip shows the current assignments for all three shortcuts, including secondary keys and unassigned actions. The Split Stack modifier continues to use the client's own modified-click setting.
 
 ## Compatibility
 
