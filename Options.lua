@@ -126,7 +126,7 @@ local function BuildPanel()
         "Manage bag contents, protected items and storage transfers. Changes are saved automatically."
     )
 
-    local content = CreateScrollableContent(panel, 420)
+    local content = CreateScrollableContent(panel, 590)
     local itemCard = CreateCard(
         content,
         "ITEM MANAGEMENT",
@@ -183,7 +183,7 @@ local function BuildPanel()
     supportedCard:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -404)
     supportedCard:SetPoint("TOPRIGHT", content, "TOPRIGHT", -18, -404)
 
-    panel:SetHeight(590)
+    panel:SetHeight(650)
 
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
         local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
