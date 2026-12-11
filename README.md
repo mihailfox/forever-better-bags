@@ -6,7 +6,6 @@ It provides a unified view of character bags and available storage, persistent i
 
 ## Implemented
 
-- Unified inventory window opened with `/fbb`.
 - Unified inventory window opened with `/fbb` or a user-assigned keybinding.
 - Optional keybindings to toggle the inventory window, open Options, or toggle the hovered item's lock, trash and bank marks; no keys are preassigned.
 - Native Split Stack modifier support in the inventory window, respecting the player's game setting.
