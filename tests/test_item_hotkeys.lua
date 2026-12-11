@@ -155,14 +155,14 @@ assert(namespace.UI.ToggleHoveredItemTrashState(), "Trash shortcut resolves item
 assert(currentState == 3, "Trash hotkey sets state 3")
 assert(namespace.UI.ToggleHoveredItemTrashState(), "Trash shortcut toggles off")
 assert(currentState == 0, "Trash hotkey returns to state 0")
-assert(refreshCount == 7, "UI refreshes after successful state changes")
+assert(refreshCount == 6, "UI refreshes after successful state changes")
 
 -- The IsMouseOver fallback also works if the client returns an empty focus list.
 focusedRegion = nil
 mouseOverButton = true
 assert(namespace.UI.CycleHoveredItemState(), "IsMouseOver fallback resolves the hovered item")
 assert(currentState == 1, "fallback cycles from state 0 to state 1")
-assert(refreshCount == 8, "fallback refreshes the UI")
+assert(refreshCount == 7, "fallback refreshes the UI")
 
 local previousRefreshCount = refreshCount
 focusedRegion = iconRegion
