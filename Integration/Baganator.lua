@@ -344,7 +344,13 @@ function Integration.ToggleHoveredItemTrashState()
     end
 
     local stateInfo = NS.ItemManager.GetStateInfo(item)
-    NS.Print(string.format("%s: state %d (%s).", item.itemLink or ("Item " .. tostring(item.itemID or "?")), stateInfo.value, stateInfo.label))
+    local itemLabel = item.itemLink or ("Item " .. tostring(item.itemID or "?"))
+    NS.Print(string.format(
+        "%s: state %d (%s).",
+        itemLabel,
+        stateInfo.value,
+        stateInfo.label
+    ))
     Integration.RefreshButtons()
     return true
 end
