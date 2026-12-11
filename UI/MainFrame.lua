@@ -364,39 +364,19 @@ local function CreateItemButton(parent)
 
     button:SetScript("OnEnter", function(self)
         NS.UI.hoveredItemButton = self.item and self or nil
-        if self.item and GameTooltip then
-            if NS.UI.HookItemTooltip then
-                NS.UI.HookItemTooltip(GameTooltip)
-            end
-            if NS.UI.ResetItemTooltip then
-                NS.UI.ResetItemTooltip(GameTooltip)
-            end
-
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if self.item.itemLink then
-                GameTooltip:SetHyperlink(self.item.itemLink)
-            else
-                GameTooltip:ClearLines()
-                GameTooltip:AddLine(GetItemName(self.item))
-            end
-
-            -- Append immediately for clients with synchronous tooltips. The
-            -- OnTooltipSetItem hook also appends after delayed item-data updates.
-            if NS.UI.AddHoveredItemTooltipLines then
-                NS.UI.AddHoveredItemTooltipLines(GameTooltip, self)
-            end
-            GameTooltip:Show()
+        if self.item and NS.UI.ShowItemTooltip then
+            NS.UI.ShowItemTooltip(self)
         end
     end)
     button:SetScript("OnLeave", function(self)
         if NS.UI.hoveredItemButton == self then
             NS.UI.hoveredItemButton = nil
-        end
-        if GameTooltip then
-            if NS.UI.ResetItemTooltip then
-                NS.UI.ResetItemTooltip(GameTooltip)
+            if GameTooltip then
+                if NS.UI.ResetItemTooltip then
+                    NS.UI.ResetItemTooltip(GameTooltip)
+                end
+                GameTooltip:Hide()
             end
-            GameTooltip:Hide()
         end
     end)
     button:SetScript("OnClick", function(self, mouseButton)
@@ -677,6 +657,22 @@ local function CreateFrameUI()
     end)
 
     NS.UI.frame = frame
+
+    -- Some client/UI combinations do not deliver button OnEnter consistently
+    -- for child frames inside the scroll child. Poll the visible item-button
+    -- rectangles as a fallback and show the same tooltip/hover target.
+    local hoverElapsed = 0
+    frame:SetScript("OnUpdate", function(_, elapsed)
+        hoverElapsed = hoverElapsed + (elapsed or 0)
+        if hoverElapsed < 0.05 then
+            return
+        end
+        hoverElapsed = 0
+        if NS.UI.UpdateHoveredItemButton then
+            NS.UI.UpdateHoveredItemButton()
+        end
+    end)
+
     return frame
 end
 
