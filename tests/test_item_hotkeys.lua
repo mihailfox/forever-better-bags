@@ -4,7 +4,7 @@ local namespace = {
         items = {},
     },
 }
-local flags = {}
+local currentState = 0
 local messages = {}
 local refreshCount = 0
 
@@ -26,16 +26,18 @@ local displayedItem = {
 namespace.Storage.items = { item }
 namespace.Storage.Refresh = function() end
 namespace.ItemManager = {
+    FLAG_STATES = { locked = 1, toBank = 2, trash = 3 },
+    STATE = { LOCKED = 1, TO_BANK = 2, TRASH = 3 },
     ToggleFlag = function(_, flag)
-        flags[flag] = not flags[flag]
+        local targetState = namespace.ItemManager.FLAG_STATES[flag]
+        currentState = currentState == targetState and 0 or targetState
         return true
     end,
     GetState = function()
-        local state = {}
-        for flag, value in pairs(flags) do
-            state[flag] = value
-        end
-        return state
+        return currentState
+    end,
+    GetStateInfo = function()
+        return { value = currentState, label = "Test state", red = 1, green = 1, blue = 1 }
     end,
 }
 namespace.Print = function(message)
@@ -121,21 +123,21 @@ _G.GetBindingText = originalGetBindingText
 
 -- The focus can be a child region; the resolver must walk up to the item button.
 assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey resolves the item from mouse focus")
-assert(flags.locked == true, "lock flag enabled")
+assert(currentState == 1, "lock hotkey sets state 1")
 assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey toggles off")
-assert(flags.locked == false, "lock flag disabled")
+assert(currentState == 0, "lock hotkey returns to state 0")
 
-assert(namespace.UI.ToggleHoveredItemFlag("trash"), "trash hotkey toggles the focused item")
-assert(flags.trash == true, "trash flag enabled")
-assert(namespace.UI.ToggleHoveredItemFlag("toBank"), "bank hotkey toggles the focused item")
-assert(flags.toBank == true, "bank flag enabled")
-assert(refreshCount == 4, "UI refreshes after successful flag changes")
+assert(namespace.UI.ToggleHoveredItemFlag("trash"), "trash hotkey sets the focused item")
+assert(currentState == 3, "trash hotkey sets state 3")
+assert(namespace.UI.ToggleHoveredItemFlag("toBank"), "bank hotkey sets the focused item")
+assert(currentState == 2, "bank hotkey replaces trash with state 2")
+assert(refreshCount == 4, "UI refreshes after successful state changes")
 
 -- The IsMouseOver fallback also works if the client returns an empty focus list.
 focusedRegion = nil
 mouseOverButton = true
 assert(namespace.UI.ToggleHoveredItemFlag("trash"), "IsMouseOver fallback resolves the hovered item")
-assert(flags.trash == false, "fallback toggles the flag")
+assert(currentState == 3, "fallback selects state 3")
 assert(refreshCount == 5, "fallback refreshes the UI")
 
 local previousRefreshCount = refreshCount
@@ -147,7 +149,7 @@ focusedRegion = iconRegion
 mouseOverButton = false
 namespace.Storage.items = {}
 assert(namespace.UI.ToggleHoveredItemFlag("trash") == false, "stale item locations are rejected")
-assert(flags.trash == false, "stale item does not have its flag changed")
+assert(currentState == 3, "stale item does not have its state changed")
 
 -- A stale OnEnter/OnLeave cache must not be used when the cursor is elsewhere.
 namespace.UI.hoveredItemButton = button
