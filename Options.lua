@@ -126,7 +126,7 @@ local function BuildPanel()
         "Manage bag contents, protected items and storage transfers. Changes are saved automatically."
     )
 
-    local content = CreateScrollableContent(panel, 770)
+    local content = CreateScrollableContent(panel, 710)
     local itemCard = CreateCard(
         content,
         "ITEM MANAGEMENT",
@@ -152,7 +152,7 @@ local function BuildPanel()
         "Assign your own keys in Game Menu > Key Bindings > AddOns > Forever Better Bags. " ..
             "No default keys are assigned, so existing game and addon bindings are left untouched.",
         270,
-        172
+        132
     )
     local function BindingText(command)
         if type(GetBindingKey) ~= "function" then
@@ -164,12 +164,6 @@ local function BuildPanel()
         end
         return first or "Not assigned"
     end
-    local toggleBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    toggleBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -67)
-    toggleBinding:SetText("Toggle Inventory: " .. BindingText("FBB_TOGGLE_INVENTORY"))
-    local optionsBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    optionsBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -87)
-    optionsBinding:SetText("Open Options: " .. BindingText("FBB_OPEN_OPTIONS"))
     local lockBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     lockBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -107)
     lockBinding:SetText("Toggle Item Lock: " .. BindingText("FBB_TOGGLE_ITEM_LOCK"))
@@ -180,8 +174,6 @@ local function BuildPanel()
     bankBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -147)
     bankBinding:SetText("Toggle Bank Mark: " .. BindingText("FBB_TOGGLE_ITEM_BANK"))
     panel:SetScript("OnShow", function()
-        toggleBinding:SetText("Toggle Inventory: " .. BindingText("FBB_TOGGLE_INVENTORY"))
-        optionsBinding:SetText("Open Options: " .. BindingText("FBB_OPEN_OPTIONS"))
         lockBinding:SetText("Toggle Item Lock: " .. BindingText("FBB_TOGGLE_ITEM_LOCK"))
         trashBinding:SetText("Toggle Trash Mark: " .. BindingText("FBB_TOGGLE_ITEM_TRASH"))
         bankBinding:SetText("Toggle Bank Mark: " .. BindingText("FBB_TOGGLE_ITEM_BANK"))
@@ -192,7 +184,7 @@ local function BuildPanel()
         "BANK AUTO-DEPOSIT",
         "Uses Forever's native character-bank auto-deposit and follows the bank tab's "
             .. "eligible-item deposit rules. Automatic mode is disabled by default.",
-        456,
+        402,
         116
     )
     local autoDeposit = CreateCheckbox(
@@ -215,10 +207,10 @@ local function BuildPanel()
         404,
         150
     )
-    supportedCard:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -590)
-    supportedCard:SetPoint("TOPRIGHT", content, "TOPRIGHT", -18, -590)
+    supportedCard:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -536)
+    supportedCard:SetPoint("TOPRIGHT", content, "TOPRIGHT", -18, -536)
 
-    panel:SetHeight(820)
+    panel:SetHeight(760)
 
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
         local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
