@@ -8,6 +8,12 @@ local FLAG_LABELS = {
     toBank = "Bank mark",
 }
 
+local ITEM_SHORTCUTS = {
+    { command = "FBB_TOGGLE_ITEM_LOCK", label = "Toggle Item Lock" },
+    { command = "FBB_TOGGLE_ITEM_TRASH", label = "Toggle Item Trash Mark" },
+    { command = "FBB_TOGGLE_ITEM_BANK", label = "Toggle Item Bank Mark" },
+}
+
 local function FindItemButtonFromRegion(region, rootFrame)
     local current = region
     local candidate
@@ -66,6 +72,55 @@ local function GetHoveredItemButton()
     end
 
     return nil
+end
+
+local function FormatBindingKey(key)
+    if type(GetBindingText) == "function" then
+        local ok, displayText = pcall(GetBindingText, key, "KEY_")
+        if ok and type(displayText) == "string" and displayText ~= "" then
+            return displayText
+        end
+    end
+    return tostring(key)
+end
+
+function NS.UI.AddItemShortcutTooltipLines(tooltip)
+    if not tooltip or type(tooltip.AddLine) ~= "function" then
+        return
+    end
+
+    tooltip:AddLine("Better Bags shortcuts", 0.45, 0.75, 1)
+
+    for _, shortcut in ipairs(ITEM_SHORTCUTS) do
+        local firstKey, secondKey
+        if type(GetBindingKey) == "function" then
+            firstKey, secondKey = GetBindingKey(shortcut.command)
+        end
+
+        local bindingText
+        if firstKey and secondKey then
+            bindingText = FormatBindingKey(firstKey) .. ", " .. FormatBindingKey(secondKey)
+        elseif firstKey then
+            bindingText = FormatBindingKey(firstKey)
+        elseif secondKey then
+            bindingText = FormatBindingKey(secondKey)
+        else
+            bindingText = "Unbound"
+        end
+
+        if type(tooltip.AddDoubleLine) == "function" then
+            tooltip:AddDoubleLine(
+                shortcut.label,
+                bindingText,
+                0.9, 0.9, 0.9,
+                0.7, 0.85, 1
+            )
+        else
+            tooltip:AddLine(shortcut.label .. ": " .. bindingText, 0.9, 0.9, 0.9)
+        end
+    end
+
+    tooltip:AddLine("Change keys: Options > Key Bindings > AddOns > Better Bags", 0.65, 0.65, 0.65, true)
 end
 
 local function GetCurrentHoveredItem(button)
