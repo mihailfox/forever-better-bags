@@ -4,5 +4,6 @@ package.path = root .. "/?.lua;" .. root .. "/?/init.lua;" .. package.path
 
 require("tests.test_item_families")
 require("tests.test_database")
+require("tests.test_storage")
 
 print("All Forever Better Bags tests passed.")
