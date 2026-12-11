@@ -179,7 +179,7 @@ function NS.UI.ToggleHoveredItemFlag(flag)
     end
 
     local state = NS.ItemManager.GetState(item)
-    local enabled = state and state[flag] == true
+    local enabled = state == NS.ItemManager.FLAG_STATES[flag]
     local itemName = item.itemLink or ("Item " .. tostring(item.itemID or "?"))
     NS.Print(string.format("%s: %s %s.", itemName, flagLabel, enabled and "enabled" or "disabled"))
 
