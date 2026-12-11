@@ -7,7 +7,7 @@ It is designed to manage character bags and supported storage locations through 
 ## Planned functionality
 
 - Manage character backpack and equipped bags.
-- Recognize normal bags, quivers, ammo pouches, soul bags and profession-specific bags.
+- Recognize normal bags, quivers, ammo pouches, soul bags, reagent bags and profession-specific bags (including herb, mining, enchanting, leatherworking, engineering, inscription, fishing, cooking, alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families).
 - Support Forever's dedicated reagent-bag equipment slot and the reagent bag contents.
 - Lock items, mark trash and mark items for bank transfer.
 - Integrate personal bank, reagent bank, keyring and guild bank storage.
