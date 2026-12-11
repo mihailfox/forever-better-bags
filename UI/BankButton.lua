@@ -110,6 +110,13 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
             local success, reason = NS.BankActions.DepositReagents()
             if not success then
                 NS.Print(reason or "Automatic reagent deposit could not be started.")
+            else
+                if NS.Storage and NS.Storage.Refresh then
+                    NS.Storage.Refresh()
+                end
+                if NS.UI and NS.UI.RefreshIfShown then
+                    NS.UI.RefreshIfShown()
+                end
             end
         end
     elseif event == "BANKFRAME_CLOSED" then
