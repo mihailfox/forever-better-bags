@@ -38,14 +38,36 @@ C_Bank = {
         assert(bankType == 0, "checks character bank")
         return true
     end,
+    IsItemAllowedInBankType = function(bankType, itemLocation)
+        assert(bankType == 0, "checks eligibility for character bank")
+        assert(itemLocation ~= nil, "creates item location")
+        return true
+    end,
     AutoDepositItemsIntoBank = function(bankType)
         assert(bankType == 0, "deposits into character bank")
         nativeCalls = nativeCalls + 1
     end,
 }
+ItemLocation = {
+    CreateFromBagAndSlot = function(_, bagIndex, slotIndex)
+        return { bagIndex = bagIndex, slotIndex = slotIndex }
+    end,
+}
 namespace.ADDON_NAME = "ForeverBetterBags"
 namespace.Print = function() end
-namespace.Storage = { Refresh = function() end }
+namespace.CONTAINER_KIND = {
+    BACKPACK = "backpack",
+    NORMAL_BAG = "normal_bag",
+    REAGENT_BAG = "reagent_bag",
+    KEYRING = "keyring",
+}
+namespace.Storage = {
+    items = {},
+    Refresh = function() end,
+}
+namespace.ItemManager = {
+    GetState = function(item) return item.state end,
+}
 namespace.UI = { RefreshIfShown = function() end }
 namespace.db = { global = { settings = { autoDepositReagents = false } } }
 
@@ -68,6 +90,41 @@ assert(nativeCalls == 2, "automatic mode deposits on bank open")
 C_Bank.DoesBankTypeSupportAutoDeposit = function() return false end
 local canDeposit = namespace.BankActions.CanAutoDeposit()
 assert(canDeposit == false, "unsupported bank auto-deposit is rejected")
+
+C_Bank.DoesBankTypeSupportAutoDeposit = function() return true end
+namespace.Storage.items = {
+    {
+        key = "locked-item",
+        containerKind = "backpack",
+        containerIndex = 0,
+        slotIndex = 1,
+        state = { locked = true },
+    },
+}
+local protectedDeposit, protectedReason = namespace.BankActions.CanAutoDeposit()
+assert(protectedDeposit == false, "locked eligible item blocks bulk deposit")
+assert(protectedReason and protectedReason:find("locked", 1, true), "locked item reason returned")
+
+local depositAfterLock = namespace.BankActions.DepositReagents()
+assert(depositAfterLock == false, "locked item blocks actual deposit operation")
+assert(nativeCalls == 2, "native deposit API is not called with locked items")
+
+namespace.Storage.items[1].state = { trash = true }
+local trashDeposit = namespace.BankActions.CanAutoDeposit()
+assert(trashDeposit == false, "trash-marked eligible item blocks bulk deposit")
+
+C_Bank.IsItemAllowedInBankType = function() return false end
+local excludedDeposit = namespace.BankActions.CanAutoDeposit()
+assert(excludedDeposit == true, "protected item explicitly excluded by bank flags does not block deposit")
+
+C_Bank.IsItemAllowedInBankType = nil
+namespace.Storage.items[1].state = { locked = true }
+local unknownEligibilityDeposit = namespace.BankActions.CanAutoDeposit()
+assert(unknownEligibilityDeposit == false, "unknown eligibility conservatively blocks protected item")
+
+namespace.Storage.Refresh = nil
+local missingInventoryDeposit = namespace.BankActions.CanAutoDeposit()
+assert(missingInventoryDeposit == false, "missing inventory state blocks bulk deposit")
 
 eventHandler(nil, "BANKFRAME_CLOSED")
 assert(buttonVisible == false, "bank button hides when bank closes")
