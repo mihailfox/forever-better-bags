@@ -123,14 +123,14 @@ local function BuildPanel()
     CreateHeader(
         panel,
         NS.ADDON_TITLE,
-        "Manage bag contents, protected items and storage transfers. Changes are saved automatically."
+        "Manage item states and storage transfers in Baganator's combined bag view. Changes are saved automatically."
     )
 
     local content = CreateScrollableContent(panel, 710)
     local itemCard = CreateCard(
         content,
         "ITEM MANAGEMENT",
-        "Choose how Forever Better Bags presents and protects managed items.",
+        "Show or hide the numeric state badges attached to Baganator's item buttons.",
         88,
         166
     )
