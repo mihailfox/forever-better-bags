@@ -355,6 +355,82 @@ function Integration.ToggleHoveredItemTrashState()
     return true
 end
 
+local function CreateTransferMarkedButton()
+    if Integration.transferButton then
+        return Integration.transferButton
+    end
+
+    local frame = Baganator.ViewManagement
+        and Baganator.ViewManagement.GetBackpackFrame
+        and Baganator.ViewManagement.GetBackpackFrame()
+    if not frame then
+        return nil
+    end
+
+    local button = CreateFrame(
+        "Button",
+        "ForeverBetterBagsTransferMarkedButton",
+        frame,
+        "UIPanelButtonTemplate"
+    )
+    button:SetSize(116, 22)
+    button:SetText("Transfer Marked")
+    if frame.CloseButton then
+        button:SetPoint("RIGHT", frame.CloseButton, "LEFT", -6, 0)
+    else
+        button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -46, -8)
+    end
+    button:SetFrameLevel(frame:GetFrameLevel() + 8)
+    button:SetScript("OnClick", function()
+        if not NS.Transfer or type(NS.Transfer.TransferMarkedToBank) ~= "function" then
+            NS.Print("The bank-transfer module is not available.")
+            return
+        end
+
+        local success, result = NS.Transfer.TransferMarkedToBank()
+        if not success then
+            NS.Print(result or "Bank transfer could not be started.")
+            return
+        end
+
+        result = type(result) == "table" and result or {}
+        if result.message and (result.moved or 0) == 0 then
+            NS.Print(result.message)
+        else
+            NS.Print(string.format(
+                "Bank transfer complete: %d moved, %d skipped.",
+                tonumber(result.moved) or 0,
+                tonumber(result.skipped) or 0
+            ))
+        end
+
+        if NS.Storage and NS.Storage.Refresh then
+            NS.Storage.Refresh()
+        end
+        Integration.RefreshButtons()
+    end)
+    button:SetScript("OnEnter", function(self)
+        if not GameTooltip then
+            return
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Transfer Marked Items")
+        GameTooltip:AddLine(
+            "Moves state-2 items from character bags into compatible character-bank stacks and empty slots. Open your personal bank first.",
+            0.75, 0.82, 0.9, true
+        )
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+
+    Integration.transferButton = button
+    return button
+end
+
 function Integration.Initialize()
     if Integration.initialized then
         return true
@@ -384,6 +460,7 @@ function Integration.Initialize()
     )
 
     Integration.initialized = true
+    CreateTransferMarkedButton()
     if NS.Storage and NS.Storage.Refresh then
         NS.Storage.Refresh()
     end
