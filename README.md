@@ -10,7 +10,7 @@ It is designed to manage character bags and supported storage locations through 
 - Recognize normal bags, quivers, ammo pouches, soul bags, reagent bags and profession-specific bags (including herb, mining, enchanting, leatherworking, engineering, inscription, fishing, cooking, alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families).
 - Support Forever's dedicated reagent-bag equipment slot and the reagent bag contents.
 - Lock items, mark trash and mark items for bank transfer.
-- Integrate personal bank, reagent bank, keyring and guild bank storage.
+- Integrate character bank tabs (through the Forever bank API), reagent bag, keyring and guild bank storage.
 - Provide a unified inventory interface with Forever-native styling.
 - Configure behaviour and appearance through addon options.
 
