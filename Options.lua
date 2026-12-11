@@ -176,7 +176,9 @@ local function BuildPanel()
     local supportedCard = CreateCard(
         content,
         "SUPPORTED BAG FAMILIES",
-        "The item engine identifies quivers, ammo pouches, soul bags, herb, mining, enchanting, leatherworking, engineering, inscription and gem bags through the client's item-family metadata. Forever's dedicated reagent-bag slot is tracked separately.",
+        "The item engine identifies quivers, ammo pouches, soul bags and profession-specific bags "
+            .. "(herb, mining, enchanting, leatherworking, engineering, inscription and gems). "
+            .. "Forever's dedicated reagent-bag slot is tracked separately.",
         404,
         150
     )
