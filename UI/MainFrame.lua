@@ -657,6 +657,17 @@ local function CreateFrameUI()
     end)
 
     NS.UI.frame = frame
+    frame:HookScript("OnHide", function()
+        if NS.UI.hoveredItemButton then
+            NS.UI.hoveredItemButton = nil
+        end
+        if GameTooltip then
+            if NS.UI.ResetItemTooltip then
+                NS.UI.ResetItemTooltip(GameTooltip)
+            end
+            GameTooltip:Hide()
+        end
+    end)
 
     -- Some client/UI combinations do not deliver button OnEnter consistently
     -- for child frames inside the scroll child. Poll the visible item-button
