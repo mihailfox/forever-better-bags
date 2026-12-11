@@ -58,7 +58,7 @@ The global legacy equivalents are used when present.
 - Bag/container enumeration is limited to the player's backpack, four standard bag indexes, the optional Forever reagent-bag container and the optional keyring.
 - Personal bank, bank bag slots and guild bank are separate adapters to be implemented later.
 - Item GUIDs are preferred for persistent item-state keys when the client exposes them. The fallback key includes container and slot coordinates, so a flag may not follow an item after it is moved on clients without item GUID support.
-- Actual transfer operations are intentionally not implemented in the foundation. The next stages must verify the live client API and transfer permissions before moving items.
+- The item-management layer persists independent locked, trash and to-bank flags. Every addon-initiated move can check the lock guard; trash marking never deletes an item. Actual transfer operations are still pending and must verify live client APIs and permissions before moving items.
 
 ## References
 
