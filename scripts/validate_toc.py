@@ -93,7 +93,7 @@ def validate_toc(toc_path: Path) -> list[str]:
     }
     unreferenced = sorted(
         path.name for path in root.glob("*.lua")
-        if path.name.casefold() not in manifest_lua
+        if not path.name.startswith(".") and path.name.casefold() not in manifest_lua
     )
     if unreferenced:
         raise TocValidationError("Top-level Lua files missing from TOC: " + ", ".join(unreferenced))
