@@ -60,7 +60,7 @@ Each item has exactly one management state: 0 (no change, grey), 1 (locked, ambe
 
 ## Keybindings
 
-The three independently configurable shortcuts appear under **Options → Key Bindings → Better Bags**:
+The three independently configurable shortcuts appear under **Options → Key Bindings → AddOns → Better Bags**:
 
 - **Toggle Item Lock**
 - **Toggle Item Trash Mark**
