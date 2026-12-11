@@ -75,7 +75,6 @@ assert(#splitCalls == 1, "split API is called once")
 assert(splitCalls[1].bag == 0 and splitCalls[1].slot == 3 and splitCalls[1].amount == 5,
     "split API receives the correct source and quantity")
 
-opened = nil
 ok = namespace.StackSplit.Open(item, container, 3, button)
 assert(ok == true and opened ~= nil, "second split dialog opens")
 locked = true
@@ -83,7 +82,6 @@ assert(button.SplitStack(button, 4) == false, "a lock added after opening must b
 assert(#splitCalls == 1, "late lock must prevent the native split API call")
 locked = false
 
-opened = nil
 ok = namespace.StackSplit.Open(item, container, 3, button)
 assert(ok == true and opened ~= nil, "third split dialog opens")
 currentLink = "|Hitem:2002|h[Different Item]|h"
