@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  workflow_call:
+    inputs:
+      source_ref:
+        description: "Optional branch, tag, or commit to validate and package"
+        required: false
+        type: string
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Lua 5.1, lint, tests and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
+          persist-credentials: false
+
+      - name: Set up Lua 5.1
+        uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: "5.1.5"
+
+      - name: Set up LuaRocks
+        uses: leafo/gh-actions-luarocks@v6
+        with:
+          luaRocksVersion: "3.13.0"
+
+      - name: Install lint dependencies
+        run: luarocks install luacheck 1.2.0
+
+      - name: Validate Lua syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' lua_files < <(
+            find . -type f -name '*.lua' \
+              -not -path './.git/*' \
+              -not -path './.lua/*' \
+              -not -path './.luarocks/*' \
+              -not -path './dist/*' \
+              -print0
+          )
+          if [[ "${#lua_files[@]}" -eq 0 ]]; then
+            echo "No Lua files found."
+            exit 1
+          fi
+          for file in "${lua_files[@]}"; do
+            echo "Checking ${file}"
+            luac -p "${file}"
+          done
+
+      - name: Run Luacheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' lua_files < <(
+            find . -type f -name '*.lua' \
+              -not -path './.git/*' \
+              -not -path './.lua/*' \
+              -not -path './.luarocks/*' \
+              -not -path './dist/*' \
+              -print0
+          )
+          luacheck --config .luacheckrc --no-color "${lua_files[@]}"
+
+      - name: Run unit tests
+        run: lua tests/run.lua
+
+      - name: Validate TOC and build addon ZIP
+        run: python3 scripts/validate_toc.py --package-output dist/ForeverBetterBags.zip
+
+      - name: Verify addon package contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sys
+          import zipfile
+
+          package = "dist/ForeverBetterBags.zip"
+          with zipfile.ZipFile(package) as archive:
+              names = archive.namelist()
+
+          invalid = [name for name in names if not name.startswith("ForeverBetterBags/")]
+          if invalid:
+              print("Unexpected files outside addon package root:")
+              print("\n".join(invalid))
+              sys.exit(1)
+
+          if "ForeverBetterBags/ForeverBetterBags.toc" not in names:
+              sys.exit("Addon TOC is missing from package.")
+
+          print(f"Addon package verified: {len(names)} files.")
+          PY
+
+      - name: Upload addon package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ForeverBetterBags-${{ github.sha }}
+          path: dist/ForeverBetterBags.zip
+          if-no-files-found: error
+          retention-days: 7
