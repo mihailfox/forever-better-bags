@@ -169,7 +169,7 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
     if event == "BANKFRAME_OPENED" then
         button:Show()
         local settings = NS.db and NS.db.global and NS.db.global.settings
-        if settings and settings.autoDepositReagents then
+        if settings and settings.autoDepositBankItems then
             local success, reason = NS.BankActions.DepositReagents()
             if not success then
                 NS.Print(reason or "Automatic reagent deposit could not be started.")
