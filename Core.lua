@@ -5,9 +5,8 @@ NS.VERSION = "0.1.0"
 NS.ADDON_ICON = "Interface\\Icons\\INV_Misc_Bag_10"
 
 BINDING_HEADER_FBB = "Better Bags"
-BINDING_NAME_FBB_TOGGLE_ITEM_LOCK = "Toggle Item Lock"
-BINDING_NAME_FBB_TOGGLE_ITEM_TRASH = "Toggle Item Trash Mark"
-BINDING_NAME_FBB_TOGGLE_ITEM_BANK = "Toggle Item Bank Mark"
+BINDING_NAME_FBB_CYCLE_ITEM_STATE = "Cycle Item State"
+BINDING_NAME_FBB_TOGGLE_TRASH_STATE = "Toggle Trash State"
 
 function NS.Print(message)
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
@@ -15,9 +14,17 @@ function NS.Print(message)
     end
 end
 
-function FBB_ToggleItemFlag(flag)
-    if NS.UI and NS.UI.ToggleHoveredItemFlag then
-        NS.UI.ToggleHoveredItemFlag(flag)
+function FBB_CycleItemState()
+    if NS.UI and NS.UI.CycleHoveredItemState then
+        NS.UI.CycleHoveredItemState()
+    elseif NS.Print then
+        NS.Print("Hover an item in Forever Better Bags first.")
+    end
+end
+
+function FBB_ToggleTrashState()
+    if NS.UI and NS.UI.ToggleHoveredItemTrashState then
+        NS.UI.ToggleHoveredItemTrashState()
     elseif NS.Print then
         NS.Print("Hover an item in Forever Better Bags first.")
     end
