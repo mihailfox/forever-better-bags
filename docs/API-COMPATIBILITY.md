@@ -4,7 +4,9 @@ Target: WoW Forever 1.60.1 (Interface 16001).
 
 ## Container model
 
-Forever 1.60.1 adds a dedicated reagent-bag equipment slot. Its contents are represented as a separate container from the four regular equipped bag containers. The addon therefore treats the reagent bag as a storage location with its own container kind.
+Forever 1.60.1 adds a dedicated equipped reagent-bag slot at BagIndex 5. Its contents are represented as a separate container from the four regular equipped bag containers. The addon therefore treats the reagent bag as a storage location with its own container kind.
+
+The generated Forever 1.60.1 BagIndex and BankType surfaces do not expose a distinct reagent-bank container or Reagent bank type. The supported storage model is the equipped ReagentBag (index 5), character bank tabs (indices 6-14), keyring (index -1), and guild bank. The user-facing storage tab is therefore named "Reagent Bag", not a fictional separate "Reagent Bank".
 
 This must not be confused with ordinary profession bags. Quivers, ammo pouches, soul bags and profession-specific bags may be equipped in the normal four bag slots and are identified by their item-family bitmask.
 
@@ -56,6 +58,7 @@ The global legacy equivalents are used when present.
 ## Known limitations in this initial foundation
 
 - Character bag enumeration covers the backpack, four standard bag indexes, the dedicated Forever reagent-bag container at index 5, and the optional keyring at index -1.
+- The Forever 1.60.1 API does not expose a separate reagent-bank storage type; reagent storage is the equipped reagent bag at index 5. The native character-bank auto-deposit operation follows character-bank tab deposit rules.
 - Forever 1.60.1 uses character bank tab container IDs 6-14. These must be discovered from C_Bank.FetchPurchasedBankTabIDs(Enum.BankType.Character), not treated as the older Classic Bank=-1 / Bankbag=-4 layout.
 - Account-bank indices, where exposed, are 15-23; they are distinct from the character-bank range.
 - Guild bank is a separate adapter and API surface.
