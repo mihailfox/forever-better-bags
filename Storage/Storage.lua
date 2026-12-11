@@ -105,7 +105,7 @@ function NS.Storage.ScanContainer(descriptor)
                 bagKind = NS.Item.GetBagKind(family, descriptor.kind),
                 itemFamily = itemID and NS.Item.GetFamily(itemID) or nil,
             }
-            item.state = NS.Database and NS.Database.GetItemState(key) or nil
+            item.state = NS.ItemManager and NS.ItemManager.GetState(key) or nil
             results[#results + 1] = item
         end
     end
