@@ -68,7 +68,7 @@ function namespace.Item.GetItemIDFromLink(link)
     return tonumber(link and link:match("item:(%d+)"))
 end
 function namespace.Item.GetFamily() return nil end
-function namespace.Item.GetStorageKey(container, slot, itemID, link)
+function namespace.Item.GetStorageKey(container, slot, itemID, _link)
     return string.format("slot:%s:%s:%s", container, slot, itemID or "unknown"), "location"
 end
 namespace.Database = { GetItemState = function() return nil end }
