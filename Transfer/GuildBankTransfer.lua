@@ -96,7 +96,7 @@ function NS.GuildBankTransfer.Deposit(item, tab)
     if not permission.canDeposit then return false, "You do not have deposit permission for this guild-bank tab." end
     if item.lockedByClient then return false, "The item is locked by the client." end
     local state = NS.ItemManager.GetState(item)
-    if state and (state.locked or state.trash) then
+    if state == NS.ItemManager.STATE.LOCKED or state == NS.ItemManager.STATE.TRASH then
         return false, "Locked or trash-marked items cannot be deposited."
     end
     if CursorState() ~= false then return false, "Clear the cursor before depositing." end
