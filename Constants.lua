@@ -12,7 +12,8 @@ NS.BAG_INDEX = {
 }
 
 -- ItemFamily values are bit flags, not mutually exclusive enum values.
--- The client reports these through GetItemFamily and GetContainerNumFreeSlots.
+-- The client reports these through C_Item.GetItemFamily and
+-- C_Container.GetContainerNumFreeSlots.
 NS.ITEM_FAMILY = {
     NONE = 0,
     ARROWS = 1,
@@ -26,6 +27,20 @@ NS.ITEM_FAMILY = {
     KEYS = 256,
     GEMS = 512,
     MINING = 1024,
+    SOULBOUND_EQUIPMENT = 2048,
+    VANITY_PETS = 4096,
+    CURRENCY_TOKENS = 8192,
+    QUEST_ITEMS = 16384,
+    FISHING = 32768,
+    COOKING = 65536,
+    TOYS = 524288,
+    ARCHAEOLOGY = 1048576,
+    ALCHEMY = 2097152,
+    BLACKSMITHING = 4194304,
+    FIRST_AID = 8388608,
+    JEWELCRAFTING = 16777216,
+    SKINNING = 33554432,
+    TAILORING = 67108864,
 }
 
 NS.ITEM_FAMILY_INFO = {
@@ -40,6 +55,20 @@ NS.ITEM_FAMILY_INFO = {
     { flag = NS.ITEM_FAMILY.KEYS, key = "keys", label = "Keyring-compatible storage" },
     { flag = NS.ITEM_FAMILY.GEMS, key = "gems", label = "Gem bag" },
     { flag = NS.ITEM_FAMILY.MINING, key = "mining", label = "Mining bag" },
+    { flag = NS.ITEM_FAMILY.SOULBOUND_EQUIPMENT, key = "soulbound", label = "Soulbound equipment family" },
+    { flag = NS.ITEM_FAMILY.VANITY_PETS, key = "pets", label = "Vanity pet family" },
+    { flag = NS.ITEM_FAMILY.CURRENCY_TOKENS, key = "currency", label = "Currency token family" },
+    { flag = NS.ITEM_FAMILY.QUEST_ITEMS, key = "quest", label = "Quest item family" },
+    { flag = NS.ITEM_FAMILY.FISHING, key = "fishing", label = "Fishing bag / tackle box" },
+    { flag = NS.ITEM_FAMILY.COOKING, key = "cooking", label = "Cooking bag" },
+    { flag = NS.ITEM_FAMILY.TOYS, key = "toys", label = "Toy item family" },
+    { flag = NS.ITEM_FAMILY.ARCHAEOLOGY, key = "archaeology", label = "Archaeology family" },
+    { flag = NS.ITEM_FAMILY.ALCHEMY, key = "alchemy", label = "Alchemy bag" },
+    { flag = NS.ITEM_FAMILY.BLACKSMITHING, key = "blacksmithing", label = "Blacksmithing bag" },
+    { flag = NS.ITEM_FAMILY.FIRST_AID, key = "firstAid", label = "First Aid bag" },
+    { flag = NS.ITEM_FAMILY.JEWELCRAFTING, key = "jewelcrafting", label = "Jewelcrafting bag" },
+    { flag = NS.ITEM_FAMILY.SKINNING, key = "skinning", label = "Skinning bag" },
+    { flag = NS.ITEM_FAMILY.TAILORING, key = "tailoring", label = "Tailoring bag" },
 }
 
 NS.CONTAINER_KIND = {
