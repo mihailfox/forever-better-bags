@@ -30,26 +30,76 @@ local function FindItemButtonFromRegion(region)
     return nil
 end
 
+local function IsCursorOverButton(button)
+    if not button then
+        return false
+    end
+
+    if type(MouseIsOver) == "function" then
+        local ok, isOver = pcall(MouseIsOver, button)
+        if ok and isOver then
+            return true
+        end
+    end
+
+    if type(button.IsMouseOver) == "function" then
+        local ok, isOver = pcall(button.IsMouseOver, button)
+        if ok and isOver then
+            return true
+        end
+    end
+
+    -- Geometry fallback. GetCursorPosition() is screen-relative and must be
+    -- converted to the button's effective scale before comparing frame bounds.
+    if type(GetCursorPosition) == "function"
+        and type(button.GetLeft) == "function"
+        and type(button.GetRight) == "function"
+        and type(button.GetTop) == "function"
+        and type(button.GetBottom) == "function"
+        and type(button.GetEffectiveScale) == "function"
+    then
+        local ok, cursorX, cursorY = pcall(GetCursorPosition)
+        if ok and cursorX and cursorY then
+            local scaleOk, scale = pcall(button.GetEffectiveScale, button)
+            local leftOk, left = pcall(button.GetLeft, button)
+            local rightOk, right = pcall(button.GetRight, button)
+            local topOk, top = pcall(button.GetTop, button)
+            local bottomOk, bottom = pcall(button.GetBottom, button)
+
+            if scaleOk and scale and scale > 0
+                and leftOk and rightOk and topOk and bottomOk
+                and left and right and top and bottom
+            then
+                cursorX, cursorY = cursorX / scale, cursorY / scale
+                return cursorX >= left and cursorX <= right
+                    and cursorY >= bottom and cursorY <= top
+            end
+        end
+    end
+
+    return false
+end
+
 local function GetHoveredItemButton()
     local frame = NS.UI.frame
     if not frame then
         return nil
     end
 
-    -- OnEnter/OnLeave is the most reliable source on the older Forever client.
-    -- The cached button is cleared by OnLeave and its item is replaced on refresh.
     local hoveredButton = NS.UI.hoveredItemButton
-    if hoveredButton and hoveredButton.item and hoveredButton.slot then
+    if hoveredButton and hoveredButton.item and hoveredButton.slot
+        and IsCursorOverButton(hoveredButton)
+    then
         return hoveredButton
     end
 
-    -- WoW Classic-era clients expose GetMouseFocus(); newer clients may expose
-    -- GetMouseFoci(). Try both because Forever 1.60.1 is not a retail client.
+    -- Focus APIs are useful when the client reports them, but are not the only
+    -- supported route. MouseIsOver and geometry below handle empty focus lists.
     if type(GetMouseFocus) == "function" then
         local ok, focusRegion = pcall(GetMouseFocus)
         if ok and focusRegion then
             local button = FindItemButtonFromRegion(focusRegion)
-            if button then
+            if button and button.item and button.slot then
                 return button
             end
         end
@@ -60,18 +110,21 @@ local function GetHoveredItemButton()
         if ok and type(focusRegions) == "table" then
             for _, region in ipairs(focusRegions) do
                 local button = FindItemButtonFromRegion(region)
-                if button then
+                if button and button.item and button.slot then
                     return button
                 end
             end
         end
     end
 
-    -- Last fallback for clients that expose IsMouseOver().
     for _, button in ipairs(frame.itemButtons or {}) do
-        if button and button.item and button.slot and type(button.IsMouseOver) == "function" then
-            local ok, isMouseOver = pcall(button.IsMouseOver, button)
-            if ok and isMouseOver then
+        if button and button.item and button.slot then
+            local shown = true
+            if type(button.IsShown) == "function" then
+                local ok, isShown = pcall(button.IsShown, button)
+                shown = ok and isShown
+            end
+            if shown and IsCursorOverButton(button) then
                 return button
             end
         end
@@ -151,6 +204,52 @@ function NS.UI.ResetItemTooltip(tooltip)
     end
 end
 
+function NS.UI.ShowItemTooltip(button)
+    local tooltip = GameTooltip
+    local item = button and button.item
+    if not tooltip or not item then
+        return
+    end
+
+    NS.UI.hoveredItemButton = button
+    NS.UI.HookItemTooltip(tooltip)
+    NS.UI.ResetItemTooltip(tooltip)
+    tooltip:SetOwner(button, "ANCHOR_RIGHT")
+
+    if item.itemLink then
+        tooltip:SetHyperlink(item.itemLink)
+    else
+        tooltip:ClearLines()
+        tooltip:AddLine(item.name or ("Item " .. tostring(item.itemID or "?")))
+    end
+
+    NS.UI.AddHoveredItemTooltipLines(tooltip, button)
+    tooltip:Show()
+end
+
+function NS.UI.UpdateHoveredItemButton()
+    local frame = NS.UI.frame
+    if not frame then
+        return
+    end
+
+    local button = GetHoveredItemButton()
+    if button and button.item then
+        if NS.UI.hoveredItemButton ~= button then
+            NS.UI.ShowItemTooltip(button)
+        end
+        return
+    end
+
+    if NS.UI.hoveredItemButton then
+        NS.UI.hoveredItemButton = nil
+        if GameTooltip then
+            NS.UI.ResetItemTooltip(GameTooltip)
+            GameTooltip:Hide()
+        end
+    end
+end
+
 function NS.UI.AddHoveredItemTooltipLines(tooltip, button)
     if not tooltip or type(tooltip.AddLine) ~= "function" then
         return
@@ -172,34 +271,10 @@ function NS.UI.AddHoveredItemTooltipLines(tooltip, button)
 end
 
 local function GetCurrentHoveredItem(button)
-    local sourceItem = button and button.item
-    if not sourceItem then
-        return nil
-    end
-
-    local containerID = sourceItem.containerID
-    local slotIndex = sourceItem.slotIndex
-    if not containerID or not slotIndex then
-        return nil
-    end
-
-    if NS.Storage and NS.Storage.Refresh then
-        NS.Storage.Refresh()
-    end
-
-    for _, item in ipairs(NS.Storage.items or {}) do
-        if item.containerID == containerID and item.slotIndex == slotIndex then
-            local sameLink = sourceItem.itemLink
-                and item.itemLink == sourceItem.itemLink
-            local sameID = not sourceItem.itemLink
-                and item.itemID == sourceItem.itemID
-            if sameLink or sameID then
-                return item
-            end
-        end
-    end
-
-    return nil
+    -- The rendered item already contains the persistent storage key. Refreshing
+    -- storage here can rebuild the snapshot while the cursor is over the old
+    -- button, invalidating the very item we are trying to act on.
+    return button and button.item or nil
 end
 
 local function ApplyHoveredItemAction(action)
