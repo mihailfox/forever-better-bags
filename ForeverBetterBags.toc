@@ -4,6 +4,7 @@
 ## IconTexture: Interface\\Icons\\INV_Misc_Bag_10
 ## Version: 0.1.0
 ## SavedVariables: ForeverBetterBagsDB
+## OptionalDeps: Baganator
 
 Core.lua
 Constants.lua
@@ -18,7 +19,5 @@ Transfer/Transfer.lua
 Transfer/StackTransfer.lua
 Transfer/GuildBankTransfer.lua
 Options.lua
-UI/StackSplit.lua
-UI/ItemHotkeys.lua
-UI/MainFrame.lua
+Integration/Baganator.lua
 UI/BankButton.lua
