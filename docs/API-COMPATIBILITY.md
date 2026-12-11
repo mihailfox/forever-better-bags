@@ -60,7 +60,10 @@ The global legacy equivalents are used when present.
 - Account-bank indices, where exposed, are 15-23; they are distinct from the character-bank range.
 - Guild bank is a separate adapter and API surface.
 - Item GUIDs are preferred for persistent item-state keys when the client exposes them. The fallback key includes container and slot coordinates, so a flag may not follow an item after it is moved on clients without item GUID support.
-- The item-management layer persists independent locked, trash and to-bank flags. Every addon-initiated move can check the lock guard; trash marking never deletes an item. Actual transfer operations are still pending and must verify live client APIs and permissions before moving items.
+- The item-management layer persists independent locked, trash and to-bank flags. Every addon-initiated move can check the lock guard; trash marking never deletes an item.
+- The personal-bank adapter reads purchased character-bank tab IDs from `C_Bank.FetchPurchasedBankTabIDs(Enum.BankType.Character)`.
+- The bank-frame **Deposit Reagents** button uses `C_Bank.AutoDepositItemsIntoBank(Enum.BankType.Character)` after checking `C_Bank.DoesBankTypeSupportAutoDeposit` when available. It follows the client's bank-tab deposit rules. Automatic invocation on `BANKFRAME_OPENED` is optional and disabled by default.
+- Marked-item transfers and guild-bank movement remain pending; they need separate destination/permission validation.
 
 ## References
 
