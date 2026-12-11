@@ -21,7 +21,6 @@ local function RebuildItemIndex()
 
         if item.guildBankTab ~= nil and item.slotIndex ~= nil then
             itemIndex[MakeLocationKey("guild", item.guildBankTab, item.slotIndex)] = item
-            indexedItems = indexedItems + 1
         end
     end
 end
@@ -316,7 +315,13 @@ function Integration.CycleHoveredItemState()
     end
 
     local stateInfo = NS.ItemManager.GetStateInfo(item)
-    NS.Print(string.format("%s: state %d (%s).", item.itemLink or ("Item " .. tostring(item.itemID or "?")), stateInfo.value, stateInfo.label))
+    local itemLabel = item.itemLink or ("Item " .. tostring(item.itemID or "?"))
+    NS.Print(string.format(
+        "%s: state %d (%s).",
+        itemLabel,
+        stateInfo.value,
+        stateInfo.label
+    ))
     Integration.RefreshButtons()
     return true
 end
