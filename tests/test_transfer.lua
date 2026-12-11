@@ -143,6 +143,7 @@ database.items[initial[1002].key] = { toBank = true, locked = true }
 database.items[initial[1003].key] = { toBank = true, trash = true }
 
 assert(loadfile("Transfer/Transfer.lua"))("ForeverBetterBags", namespace)
+assert(loadfile("Transfer/StackTransfer.lua"))("ForeverBetterBags", namespace)
 
 local ok, result = namespace.Transfer.TransferMarkedToBank()
 assert(ok == true, "transfer operation runs")
