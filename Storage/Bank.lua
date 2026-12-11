@@ -13,7 +13,7 @@ local function IsBankAccessible()
 
     if C_Bank and C_Bank.CanViewBank and bankType ~= nil then
         local ok, canView = pcall(C_Bank.CanViewBank, bankType)
-        if ok and not canView then
+        if not ok or not canView then
             return false
         end
     end
