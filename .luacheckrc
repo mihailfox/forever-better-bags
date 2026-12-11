@@ -16,6 +16,7 @@ globals = {
     "BINDING_NAME_FBB_OPEN_OPTIONS",
     "FBB_ToggleInventory",
     "FBB_OpenOptions",
+    "FBB_ToggleItemFlag",
     "HandleModifiedItemClick",
     "IsModifiedClick",
     "OpenStackSplitFrame",
