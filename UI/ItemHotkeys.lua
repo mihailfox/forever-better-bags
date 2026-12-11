@@ -85,6 +85,12 @@ local function GetHoveredItemButton()
     if not frame then
         return nil
     end
+    if type(frame.IsShown) == "function" then
+        local ok, isShown = pcall(frame.IsShown, frame)
+        if ok and not isShown then
+            return nil
+        end
+    end
 
     local hoveredButton = NS.UI.hoveredItemButton
     if hoveredButton and hoveredButton.item and hoveredButton.slot
@@ -195,6 +201,9 @@ function NS.UI.HookItemTooltip(tooltip)
             NS.UI.AddHoveredItemTooltipLines(self, button)
         end
     end)
+    tooltip:HookScript("OnTooltipCleared", function(self)
+        self.fbbBetterBagsItem = nil
+    end)
     tooltip.fbbBetterBagsHooked = true
 end
 
@@ -235,7 +244,9 @@ function NS.UI.UpdateHoveredItemButton()
 
     local button = GetHoveredItemButton()
     if button and button.item then
-        if NS.UI.hoveredItemButton ~= button then
+        if NS.UI.hoveredItemButton ~= button
+            or (GameTooltip and GameTooltip.fbbBetterBagsItem ~= button.item)
+        then
             NS.UI.ShowItemTooltip(button)
         end
         return
