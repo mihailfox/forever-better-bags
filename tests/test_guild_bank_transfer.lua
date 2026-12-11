@@ -75,9 +75,8 @@ local item = {
     containerKind = "backpack",
     slotIndex = 1,
 }
-local ok = namespace.GuildBankTransfer.Deposit(item, 1)
-local depositMessage = ok and "" or " (" .. tostring(select(2, namespace.GuildBankTransfer.Deposit(item, 1))) .. ")"
-assert(ok == true, "authorized deposit starts" .. depositMessage)
+local ok, depositMessage = namespace.GuildBankTransfer.Deposit(item, 1)
+assert(ok == true, "authorized deposit starts: " .. tostring(depositMessage))
 assert(depositCalls == 1 and cursor == nil, "deposit uses guild bank cursor interaction")
 assert(guildCount == 20 and bagItem and bagItem.count == 2,
     "deposit fills a partial guild stack and returns the remainder to bags")
