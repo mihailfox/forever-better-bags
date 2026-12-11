@@ -55,6 +55,7 @@ GetGuildBankItemLink = function(_, slot)
     return slot == 1 and "|Hitem:7001|h[Test Ore]|h" or nil
 end
 IsGuildLeader = function() return false end
+GetCurrentGuildBankTab = function() return 1 end
 
 namespace.CONTAINER_KIND = { GUILD_BANK_TAB = "guild_bank_tab" }
 namespace.ItemManager = {
@@ -89,6 +90,8 @@ local denied, reason = namespace.GuildBankTransfer.Deposit(item, 1)
 assert(denied == false and reason:find("deposit permission"), "deposit permission is enforced")
 
 tab.deposit = true
+local wrongTab, wrongTabReason = namespace.GuildBankTransfer.Withdraw(2, 1)
+assert(wrongTab == false and wrongTabReason:find("Select this tab"), "withdraw requires the native active tab")
 tab.limit = 0
 tab.remaining = 0
 tab.stacksPerDay = 0
