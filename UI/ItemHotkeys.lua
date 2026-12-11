@@ -183,13 +183,13 @@ local function ApplyHoveredItemAction(action)
 end
 
 function NS.UI.CycleHoveredItemState()
-    return ApplyHoveredItemAction("Cycle Item State", function(item)
+    return ApplyHoveredItemAction(function(item)
         return NS.ItemManager.CycleState(item)
     end)
 end
 
 function NS.UI.ToggleHoveredItemTrashState()
-    return ApplyHoveredItemAction("Toggle Trash State", function(item)
+    return ApplyHoveredItemAction(function(item)
         return NS.ItemManager.ToggleTrashState(item)
     end)
 end
