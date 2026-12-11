@@ -11,3 +11,4 @@ Database.lua
 Item.lua
 Storage/Storage.lua
 Storage/CharacterBags.lua
+Options.lua
