@@ -8,9 +8,9 @@ It provides a unified view of character bags and available storage, persistent i
 
 - Unified inventory window opened with `/fbb`.
 - Unified inventory window opened with `/fbb` or a user-assigned keybinding.
-- Optional keybindings to toggle the inventory window or open Options; no keys are preassigned.
+- Optional keybindings to toggle the inventory window, open Options, or toggle the hovered item's lock, trash and bank marks; no keys are preassigned.
 - Native Split Stack modifier support in the inventory window, respecting the player's game setting.
-- Addon-locked stacks cannot be split through the inventory window; the lock is rechecked when the split is confirmed.
+- Addon-locked items cannot be picked up, moved, split or transferred through the Forever Better Bags window; the lock is rechecked before split confirmation.
 - Backpack, four standard equipped bags, dedicated reagent bag and keyring discovery.
 - Specialty bag recognition through the client's item-family bitmasks:
   - Quivers and ammo pouches.
@@ -57,9 +57,9 @@ Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent
 - Guild-bank item movement is explicit per item; there is no background or bulk guild-bank transfer.
 - Trash marking is only a review flag. It never deletes items.
 
-Item locks protect addon-initiated bulk transfers, guild-bank deposits and stack splitting from the inventory window. Native left-click pickup/drop otherwise retains the normal client interaction model.
+Item locks prevent pickup, movement, splitting and addon-initiated transfers through the Forever Better Bags window. This does not intercept clicks in Blizzard's separate native bag frames. Trash marking is a review flag only; it does not delete an item.
 
-Keybindings are registered through the client's AddOns keybinding list and intentionally have no default assignment. This avoids silently replacing keys already used by the game or other addons. The Split Stack modifier continues to use the client's own modified-click setting.
+Keybindings are registered through the client's AddOns keybinding list and intentionally have no default assignment. The item-state shortcuts act on the item currently under the cursor in the Forever Better Bags grid. This avoids silently replacing keys already used by the game or other addons. The Split Stack modifier continues to use the client's own modified-click setting.
 
 ## Compatibility
 
