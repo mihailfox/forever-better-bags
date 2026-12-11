@@ -340,9 +340,17 @@ local function CreateItemButton(parent)
 
     button:SetScript("OnEnter", function(self)
         NS.UI.hoveredItemButton = self.item and self or nil
-        if self.item and self.item.itemLink and GameTooltip then
+        if self.item and GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(self.item.itemLink)
+            if self.item.itemLink then
+                GameTooltip:SetHyperlink(self.item.itemLink)
+            else
+                GameTooltip:ClearLines()
+                GameTooltip:AddLine(GetItemName(self.item))
+            end
+            if NS.UI.AddItemShortcutTooltipLines then
+                NS.UI.AddItemShortcutTooltipLines(GameTooltip)
+            end
             GameTooltip:Show()
         end
     end)
