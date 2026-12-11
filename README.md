@@ -47,7 +47,7 @@ Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent
 - The addon verifies bank eligibility and prefers compatible partial stacks before empty slots.
 - It rechecks source and destination state, restores unmerged remainders to the original source slot, and keeps the bank mark when a partial stack remains.
 - The bank-transfer flag is cleared only after the entire source stack has moved.
-- Guild-bank deposits require tab deposit permission; withdrawals require tab view and withdrawal permission, with daily limits checked immediately before the action.
+- Guild-bank deposits require tab deposit permission; withdrawals require tab view and withdrawal permission, with daily limits checked immediately before the action. Withdrawals also require the target tab to be selected in the native Guild Bank window so the client reports the correct remaining count.
 - Guild-bank withdrawals use the native auto-store operation. Deposits use the native guild-bank pickup interaction when the client exposes it; the addon refuses the operation if that API is unavailable.
 - The native **Deposit Reagents** operation follows the character-bank tab's configured auto-deposit rules. It may deposit other categories enabled by those rules, not only reagents. The addon refuses to start the bulk operation when a locked or trash-marked item may be eligible, or when eligibility cannot be checked.
 - Guild-bank item movement is explicit per item; there is no background or bulk guild-bank transfer.
