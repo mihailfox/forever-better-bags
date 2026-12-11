@@ -8,5 +8,6 @@ require("tests.test_item_manager")
 require("tests.test_storage")
 require("tests.test_bank_storage")
 require("tests.test_bank_actions")
+require("tests.test_guild_bank")
 
 print("All Forever Better Bags tests passed.")
