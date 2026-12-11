@@ -56,7 +56,7 @@ Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent
 - Guild-bank item movement is explicit per item; there is no background or bulk guild-bank transfer.
 - Trash marking is only a review flag. It never deletes items.
 
-Each item has exactly one management state: 0 (no change), 1 (locked), 2 (marked for transfer), or 3 (marked as trash / deletion candidate). The number appears in a coloured badge over the item icon. Selecting a state replaces the previous state; selecting the active state again resets it to 0. Item locks prevent pickup, movement, splitting and addon-initiated transfers through the Forever Better Bags window. This does not intercept clicks in Blizzard's separate native bag frames. State 3 is only a deletion candidate marker: marking an item does not delete it.
+Each item has exactly one management state: 0 (no change, grey), 1 (locked, amber), 2 (marked for transfer, blue), or 3 (marked as trash / deletion candidate, red). The state number appears in a coloured badge over the item icon. Selecting a state replaces the previous state; selecting the active state again resets it to 0. Item locks prevent pickup, movement, splitting and addon-initiated transfers through the Forever Better Bags window. This does not intercept clicks in Blizzard's separate native bag frames. State 3 is only a deletion candidate marker: marking an item does not delete it.
 
 ## Keybindings
 
