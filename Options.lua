@@ -146,16 +146,6 @@ local function BuildPanel()
     )
     indicators:SetPoint("TOPLEFT", itemCard, "TOPLEFT", 18, -64)
 
-    local confirmTrash = CreateCheckbox(
-        itemCard,
-        "Require confirmation before trash cleanup",
-        settings.confirmTrash,
-        function(value)
-            settings.confirmTrash = value
-        end
-    )
-    confirmTrash:SetPoint("TOPLEFT", indicators, "BOTTOMLEFT", 0, -6)
-
     local transferCard = CreateCard(
         content,
         "BANK AUTO-DEPOSIT",
@@ -167,9 +157,9 @@ local function BuildPanel()
     local autoDeposit = CreateCheckbox(
         transferCard,
         "Automatically run the bank's configured auto-deposit when it opens",
-        settings.autoDepositReagents,
+        settings.autoDepositBankItems,
         function(value)
-            settings.autoDepositReagents = value
+            settings.autoDepositBankItems = value
         end
     )
     autoDeposit:SetPoint("TOPLEFT", transferCard, "TOPLEFT", 18, -64)
