@@ -363,6 +363,13 @@ local function CreateItemButton(parent)
     button:SetScript("OnEnter", function(self)
         NS.UI.hoveredItemButton = self.item and self or nil
         if self.item and GameTooltip then
+            if NS.UI.HookItemTooltip then
+                NS.UI.HookItemTooltip(GameTooltip)
+            end
+            if NS.UI.ResetItemTooltip then
+                NS.UI.ResetItemTooltip(GameTooltip)
+            end
+
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if self.item.itemLink then
                 GameTooltip:SetHyperlink(self.item.itemLink)
@@ -370,13 +377,11 @@ local function CreateItemButton(parent)
                 GameTooltip:ClearLines()
                 GameTooltip:AddLine(GetItemName(self.item))
             end
-            local stateInfo = NS.ItemManager.GetStateInfo(self.item)
-            GameTooltip:AddLine(
-                string.format("State %d: %s", stateInfo.value, stateInfo.label),
-                stateInfo.red, stateInfo.green, stateInfo.blue
-            )
-            if NS.UI.AddItemShortcutTooltipLines then
-                NS.UI.AddItemShortcutTooltipLines(GameTooltip)
+
+            -- Append immediately for clients with synchronous tooltips. The
+            -- OnTooltipSetItem hook also appends after delayed item-data updates.
+            if NS.UI.AddHoveredItemTooltipLines then
+                NS.UI.AddHoveredItemTooltipLines(GameTooltip, self)
             end
             GameTooltip:Show()
         end
@@ -386,6 +391,9 @@ local function CreateItemButton(parent)
             NS.UI.hoveredItemButton = nil
         end
         if GameTooltip then
+            if NS.UI.ResetItemTooltip then
+                NS.UI.ResetItemTooltip(GameTooltip)
+            end
             GameTooltip:Hide()
         end
     end)
