@@ -7,6 +7,9 @@ NS.ADDON_ICON = "Interface\\Icons\\INV_Misc_Bag_10"
 BINDING_HEADER_FBB = "Forever Better Bags"
 BINDING_NAME_FBB_TOGGLE_INVENTORY = "Toggle Inventory Window"
 BINDING_NAME_FBB_OPEN_OPTIONS = "Open Options"
+BINDING_NAME_FBB_TOGGLE_ITEM_LOCK = "Toggle Item Lock"
+BINDING_NAME_FBB_TOGGLE_ITEM_TRASH = "Toggle Item Trash Mark"
+BINDING_NAME_FBB_TOGGLE_ITEM_BANK = "Toggle Item Bank Mark"
 
 function NS.Print(message)
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
@@ -27,6 +30,14 @@ function FBB_OpenOptions()
         NS.Options.Open()
     elseif NS.Print then
         NS.Print("The options panel is not available yet.")
+    end
+end
+
+function FBB_ToggleItemFlag(flag)
+    if NS.UI and NS.UI.ToggleHoveredItemFlag then
+        NS.UI.ToggleHoveredItemFlag(flag)
+    elseif NS.Print then
+        NS.Print("Hover an item in Forever Better Bags first.")
     end
 end
 
