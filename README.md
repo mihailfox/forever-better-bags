@@ -17,7 +17,7 @@ It provides a unified view of character bags and available storage, persistent i
   - Herb, mining, enchanting, leatherworking, engineering, inscription and gem bags.
   - Fishing, cooking, alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families.
 - Item filters for locked, trash and bank-marked items, plus name search.
-- Persistent, independent item flags: locked, trash and to-bank.
+- Persistent, mutually exclusive numeric item states: 0 (no change), 1 (locked), 2 (marked for transfer), and 3 (marked as trash / deletion candidate).
 - Left-click item pickup/drop using the native container APIs; right-click opens the item-management menu.
 - Guild-bank item pickup and native withdraw actions, with permission checks and a deposit action for each accessible tab.
 - Character bank tabs discovered through `C_Bank.FetchPurchasedBankTabIDs`.
@@ -49,24 +49,24 @@ Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent
 - Locked items, client-locked items and trash-marked items are skipped.
 - The addon verifies bank eligibility and prefers compatible partial stacks before empty slots.
 - It rechecks source and destination state, restores unmerged remainders to the original source slot, and keeps the bank mark when a partial stack remains.
-- The bank-transfer flag is cleared only after the entire source stack has moved.
+- State 2 is cleared only after the entire source stack has moved.
 - Guild-bank deposits require tab deposit permission; withdrawals require tab view and withdrawal permission, with daily limits checked immediately before the action. Withdrawals also require the target tab to be selected in the native Guild Bank window so the client reports the correct remaining count.
 - Guild-bank withdrawals use the native auto-store operation. Deposits use the native guild-bank pickup interaction when the client exposes it; the addon refuses the operation if that API is unavailable.
 - The native **Deposit Reagents** operation follows the character-bank tab's configured auto-deposit rules. It may deposit other categories enabled by those rules, not only reagents. The addon refuses to start the bulk operation when a locked or trash-marked item may be eligible, or when eligibility cannot be checked.
 - Guild-bank item movement is explicit per item; there is no background or bulk guild-bank transfer.
 - Trash marking is only a review flag. It never deletes items.
 
-Item locks prevent pickup, movement, splitting and addon-initiated transfers through the Forever Better Bags window. This does not intercept clicks in Blizzard's separate native bag frames. Trash marking is a review flag only; it does not delete an item.
+Each item has exactly one management state: 0 (no change), 1 (locked), 2 (marked for transfer), or 3 (marked as trash / deletion candidate). The number appears in a coloured badge over the item icon. Selecting a state replaces the previous state; selecting the active state again resets it to 0. Item locks prevent pickup, movement, splitting and addon-initiated transfers through the Forever Better Bags window. This does not intercept clicks in Blizzard's separate native bag frames. State 3 is only a deletion candidate marker: marking an item does not delete it.
 
 ## Keybindings
 
-The three independently configurable shortcuts appear under **Options → Key Bindings → AddOns → Better Bags**:
+The three independently configurable shortcuts appear under **Options → Key Bindings → Better Bags**:
 
 - **Toggle Item Lock**
 - **Toggle Item Trash Mark**
 - **Toggle Item Bank Mark**
 
-They intentionally have no default assignment. Each shortcut resolves the item currently under the cursor in the Forever Better Bags grid using the client's live mouse-focus list. This avoids silently replacing keys already used by the game or other addons. The item hover tooltip shows the current assignments for all three shortcuts, including secondary keys and unassigned actions. The Split Stack modifier continues to use the client's own modified-click setting.
+They intentionally have no default assignment. Each shortcut sets or clears its corresponding exclusive state on the item currently under the cursor in the Forever Better Bags grid. The item hover tooltip shows the current numeric state and all three shortcut assignments, including secondary keys and unassigned actions. The Split Stack modifier continues to use the client's own modified-click setting.
 
 ## Compatibility
 
