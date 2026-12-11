@@ -1,0 +1,57 @@
+# Forever client API and bag compatibility notes
+
+Target: WoW Forever 1.60.1 (Interface 16001).
+
+## Container model
+
+Forever 1.60.1 adds a dedicated reagent-bag equipment slot. Its contents are represented as a separate container from the four regular equipped bag containers. The addon therefore treats the reagent bag as a storage location with its own container kind.
+
+This must not be confused with ordinary profession bags. Herb, mining, enchanting, leatherworking, engineering and other restricted bags may be equipped in the normal bag slots and are identified by their item-family bitmask.
+
+## Item-family flags
+
+The classic item-family bit flags used by the client include:
+
+| Family | Value | Container family |
+|---|---:|---|
+| Arrows | 1 | Quiver |
+| Bullets | 2 | Ammo pouch |
+| Soul shards | 4 | Soul bag / pouch |
+| Leatherworking supplies | 8 | Leatherworking bag |
+| Inscription supplies | 16 | Inscription bag |
+| Herbs | 32 | Herb bag / pouch |
+| Enchanting supplies | 64 | Enchanting bag |
+| Engineering supplies | 128 | Engineering bag |
+| Keys | 256 | Key-compatible storage |
+| Gems | 512 | Gem bag |
+| Mining supplies | 1024 | Mining bag |
+
+These are bit flags. A bag or item can carry more than one flag. Do not compare family masks as simple enum values.
+
+The addon reads the bag family from the second return value of C_Container.GetContainerNumFreeSlots(containerIndex) and reads item family from C_Item.GetItemFamily(itemID) when available. Legacy global API fallbacks are retained.
+
+Unknown family bits are preserved; they must not be silently treated as general-purpose storage.
+
+## APIs feature-detected by the initial storage scanner
+
+- C_Container.GetContainerNumSlots
+- C_Container.GetContainerNumFreeSlots
+- C_Container.GetContainerItemInfo
+- C_Container.GetContainerItemLink
+- C_Container.GetContainerItemGUID
+- C_Item.GetItemFamily
+
+The global legacy equivalents are used when present.
+
+## Known limitations in this initial foundation
+
+- Bag/container enumeration is limited to the player's backpack, four standard bag indexes, the optional Forever reagent-bag container and the optional keyring.
+- Personal bank, bank bag slots and guild bank are separate adapters to be implemented later.
+- Item GUIDs are preferred for persistent item-state keys when the client exposes them. The fallback key includes container and slot coordinates, so a flag may not follow an item after it is moved on clients without item GUID support.
+- Actual transfer operations are intentionally not implemented in the foundation. The next stages must verify the live client API and transfer permissions before moving items.
+
+## References
+
+- Warcraft Wiki API reference: C_Container.GetContainerNumFreeSlots (Forever 1.60.1 support).
+- Warcraft Wiki API reference: C_Item.GetItemFamily and ItemFamily bit flags.
+- WoW Forever 1.60.1 reference: reagent-bag slot and profession bag behaviour.
