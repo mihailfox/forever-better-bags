@@ -78,6 +78,47 @@ end
 
 assert(loadfile("UI/ItemHotkeys.lua"))("ForeverBetterBags", namespace)
 
+-- The item tooltip shows the live key assignments, including secondary keys and unbound actions.
+local originalGetBindingKey = _G.GetBindingKey
+local originalGetBindingText = _G.GetBindingText
+local bindingMap = {
+    FBB_TOGGLE_ITEM_LOCK = { "CTRL-L", "ALT-L" },
+    FBB_TOGGLE_ITEM_TRASH = {},
+    FBB_TOGGLE_ITEM_BANK = { "CTRL-B" },
+}
+_G.GetBindingKey = function(command)
+    local keys = bindingMap[command] or {}
+    return keys[1], keys[2]
+end
+_G.GetBindingText = function(key)
+    local labels = {
+        ["CTRL-L"] = "Ctrl+L",
+        ["ALT-L"] = "Alt+L",
+        ["CTRL-B"] = "Ctrl+B",
+    }
+    return labels[key] or key
+end
+
+local tooltip = {
+    lines = {},
+    doubleLines = {},
+    AddLine = function(self, text)
+        self.lines[#self.lines + 1] = text
+    end,
+    AddDoubleLine = function(self, left, right)
+        self.doubleLines[#self.doubleLines + 1] = { left, right }
+    end,
+}
+namespace.UI.AddItemShortcutTooltipLines(tooltip)
+assert(tooltip.lines[1] == "Better Bags shortcuts", "tooltip has a Better Bags shortcut heading")
+assert(tooltip.doubleLines[1][1] == "Toggle Item Lock", "tooltip lists the lock shortcut")
+assert(tooltip.doubleLines[1][2] == "Ctrl+L, Alt+L", "tooltip shows both assigned lock keys")
+assert(tooltip.doubleLines[2][2] == "Unbound", "tooltip identifies unassigned shortcuts")
+assert(tooltip.doubleLines[3][2] == "Ctrl+B", "tooltip displays the bank shortcut")
+assert(tooltip.lines[2]:find("AddOns > Better Bags", 1, true), "tooltip explains where shortcuts are configured")
+_G.GetBindingKey = originalGetBindingKey
+_G.GetBindingText = originalGetBindingText
+
 -- The focus can be a child region; the resolver must walk up to the item button.
 assert(namespace.UI.ToggleHoveredItemFlag("locked"), "lock hotkey resolves the item from mouse focus")
 assert(flags.locked == true, "lock flag enabled")
