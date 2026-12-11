@@ -4,7 +4,7 @@ NS.ADDON_TITLE = "Forever Better Bags"
 NS.VERSION = "0.1.0"
 NS.ADDON_ICON = "Interface\\Icons\\INV_Misc_Bag_10"
 
-BINDING_HEADER_FBB = "Forever Better Bags"
+BINDING_HEADER_FBB = "Better Bags"
 BINDING_NAME_FBB_TOGGLE_ITEM_LOCK = "Toggle Item Lock"
 BINDING_NAME_FBB_TOGGLE_ITEM_TRASH = "Toggle Item Trash Mark"
 BINDING_NAME_FBB_TOGGLE_ITEM_BANK = "Toggle Item Bank Mark"
