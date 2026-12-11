@@ -60,6 +60,7 @@ assert(namespace.ItemManager.GetStateInfo(0).label == "No change", "state zero l
 assert(namespace.ItemManager.GetStateInfo(1).label == "Locked", "state one label")
 assert(namespace.ItemManager.GetStateInfo(2).label == "Marked for transfer", "state two label")
 assert(namespace.ItemManager.GetStateInfo(3).value == 3, "state three badge value")
+assert(namespace.ItemManager.GetStateInfo(3).label == "Marked as trash / deletion candidate", "state three tooltip label")
 
 assert(namespace.ItemManager.ClearFlags(item), "reset state")
 assert(namespace.ItemManager.GetState(item) == 0, "reset state returns zero")
