@@ -173,11 +173,13 @@ local function OpenItemContextMenu(item, anchor)
         }
 
         for index, action in ipairs(actions) do
-            local button = CreateTextButton(menu, action.label, 166, 23)
+            local flag = action.flag
+            local label = action.label
+            local button = CreateTextButton(menu, label, 166, 23)
             button:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -9 - ((index - 1) * 25))
             button:SetScript("OnClick", function(self)
                 if self.item then
-                    NS.ItemManager.ToggleFlag(self.item, action.flag)
+                    NS.ItemManager.ToggleFlag(self.item, flag)
                     HideContextMenu()
                     NS.UI.RefreshGrid()
                     NS.UI.RefreshFooter()
@@ -352,15 +354,18 @@ local function CreateFrameUI()
     }
     local xOffset = 18
     for _, filter in ipairs(filters) do
-        local button = CreateTextButton(frame, filter.label, filter.width, 23)
+        local filterKey = filter.key
+        local label = filter.label
+        local width = filter.width
+        local button = CreateTextButton(frame, label, width, 23)
         button:SetPoint("TOPLEFT", frame, "TOPLEFT", xOffset, -86)
         button:SetScript("OnClick", function()
-            frame.selectedFilter = filter.key
+            frame.selectedFilter = filterKey
             RefreshFilterButtons()
             NS.UI.RefreshGrid()
         end)
         frame.filterButtons[filter.key] = button
-        xOffset = xOffset + filter.width + 5
+        xOffset = xOffset + width + 5
     end
 
     local searchBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
