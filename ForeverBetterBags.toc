@@ -14,6 +14,7 @@ Storage/Storage.lua
 Storage/CharacterBags.lua
 Storage/Bank.lua
 Storage/GuildBank.lua
+Transfer/Transfer.lua
 Options.lua
 UI/MainFrame.lua
 UI/BankButton.lua
