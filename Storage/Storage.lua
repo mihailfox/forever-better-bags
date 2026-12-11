@@ -151,13 +151,20 @@ function NS.Storage.Refresh()
     local nextContainers = {}
     local nextItems = {}
 
-    for _, adapter in pairs(NS.Storage.adapters) do
+    local adapterIDs = {}
+    for adapterID in pairs(NS.Storage.adapters) do
+        adapterIDs[#adapterIDs + 1] = adapterID
+    end
+    table.sort(adapterIDs)
+
+    for _, adapterID in ipairs(adapterIDs) do
+        local adapter = NS.Storage.adapters[adapterID]
         local descriptors = adapter.GetContainers() or {}
         for _, descriptor in ipairs(descriptors) do
             local items, slots, family = NS.Storage.ScanContainer(descriptor)
             descriptor.slotCount = slots
             descriptor.bagFamily = family
-            descriptor.bagKind = NS.Item.GetBagKind(family, descriptor.kind)
+            descriptor.bagKind = descriptor.bagKind or NS.Item.GetBagKind(family, descriptor.kind)
             descriptor.items = items
             nextContainers[#nextContainers + 1] = descriptor
             containerCount = containerCount + 1
