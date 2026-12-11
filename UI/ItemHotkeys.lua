@@ -39,9 +39,25 @@ local function GetHoveredItemButton()
         return nil
     end
 
-    -- Forever 1.60.1 exposes GetMouseFoci(), not the legacy GetMouseFocus().
-    -- Resolve the actual item button from the current focus hierarchy instead of
-    -- relying on OnEnter/OnLeave state, which can be cleared by tooltip/UI changes.
+    -- OnEnter/OnLeave is the most reliable source on the older Forever client.
+    -- The cached button is cleared by OnLeave and its item is replaced on refresh.
+    local hoveredButton = NS.UI.hoveredItemButton
+    if hoveredButton and hoveredButton.item and hoveredButton.slot then
+        return hoveredButton
+    end
+
+    -- WoW Classic-era clients expose GetMouseFocus(); newer clients may expose
+    -- GetMouseFoci(). Try both because Forever 1.60.1 is not a retail client.
+    if type(GetMouseFocus) == "function" then
+        local ok, focusRegion = pcall(GetMouseFocus)
+        if ok and focusRegion then
+            local button = FindItemButtonFromRegion(focusRegion, frame)
+            if button then
+                return button
+            end
+        end
+    end
+
     if type(GetMouseFoci) == "function" then
         local ok, focusRegions = pcall(GetMouseFoci)
         if ok and type(focusRegions) == "table" then
@@ -54,9 +70,9 @@ local function GetHoveredItemButton()
         end
     end
 
-    -- Fallback for clients that expose IsMouseOver() but no focus list.
+    -- Last fallback for clients that expose IsMouseOver().
     for _, button in ipairs(frame.itemButtons or {}) do
-        if button and button.item and type(button.IsMouseOver) == "function" then
+        if button and button.item and button.slot and type(button.IsMouseOver) == "function" then
             local ok, isMouseOver = pcall(button.IsMouseOver, button)
             if ok and isMouseOver then
                 return button
@@ -114,6 +130,48 @@ function NS.UI.AddItemShortcutTooltipLines(tooltip)
     end
 
     tooltip:AddLine("Change keys: Options > Key Bindings > AddOns > Better Bags", 0.65, 0.65, 0.65, true)
+end
+
+-- Some client builds populate item tooltips after SetHyperlink() returns.
+-- Hook OnTooltipSetItem so the addon lines are appended after Blizzard's item data.
+function NS.UI.HookItemTooltip(tooltip)
+    if not tooltip or tooltip.fbbBetterBagsHooked or type(tooltip.HookScript) ~= "function" then
+        return
+    end
+
+    tooltip:HookScript("OnTooltipSetItem", function(self)
+        local button = NS.UI.hoveredItemButton
+        if button and button.item then
+            NS.UI.AddHoveredItemTooltipLines(self, button)
+        end
+    end)
+    tooltip.fbbBetterBagsHooked = true
+end
+
+function NS.UI.ResetItemTooltip(tooltip)
+    if tooltip then
+        tooltip.fbbBetterBagsItem = nil
+    end
+end
+
+function NS.UI.AddHoveredItemTooltipLines(tooltip, button)
+    if not tooltip or type(tooltip.AddLine) ~= "function" then
+        return
+    end
+
+    button = button or NS.UI.hoveredItemButton
+    local item = button and button.item
+    if not item or tooltip.fbbBetterBagsItem == item then
+        return
+    end
+
+    tooltip.fbbBetterBagsItem = item
+    local stateInfo = NS.ItemManager.GetStateInfo(item)
+    tooltip:AddLine(
+        string.format("State %d: %s", stateInfo.value, stateInfo.label),
+        stateInfo.red, stateInfo.green, stateInfo.blue
+    )
+    NS.UI.AddItemShortcutTooltipLines(tooltip)
 end
 
 local function GetCurrentHoveredItem(button)
