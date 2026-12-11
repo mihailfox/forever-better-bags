@@ -190,7 +190,7 @@ local namespace = {
             return {
                 value = value,
                 label = labels[value],
-                red = value == 1 and 0.92 or 0.25,
+                red = value == 0 and 0.38 or (value == 1 and 0.92 or 0.25),
                 green = value == 2 and 0.65 or 0.42,
                 blue = value == 2 and 0.95 or 0.48,
             }
