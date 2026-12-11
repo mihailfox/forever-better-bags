@@ -113,9 +113,11 @@ function NS.GuildBankTransfer.Deposit(item, tab)
     local beforeCount = before and (tonumber(before.stackCount or before.count) or 1) or 0
     if beforeCount <= 0 then return false, "The source item is no longer in its original slot." end
 
-    local picked = pcall(pickupBag, item.containerIndex, item.slotIndex)
-    if not picked or CursorState() ~= true then
-        return false, "Could not pick up the source item."
+    local picked, pickError = pcall(pickupBag, item.containerIndex, item.slotIndex)
+    local cursorAfterPickup = CursorState()
+    if not picked or cursorAfterPickup ~= true then
+        if cursorAfterPickup == true then ReturnCursor(item) end
+        return false, "Could not pick up the source item: " .. tostring(pickError or "cursor unchanged")
     end
     local placed = pcall(pickupGuild, tab, slot)
     if not placed then
