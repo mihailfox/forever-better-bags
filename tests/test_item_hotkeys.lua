@@ -91,10 +91,12 @@ end
 addonFrame.itemButtons = { button }
 namespace.UI.frame = addonFrame
 
+local originalGetMouseFocus = _G.GetMouseFocus
 local originalGetMouseFoci = _G.GetMouseFoci
-_G.GetMouseFoci = function()
-    return focusedRegion and { focusedRegion } or {}
+_G.GetMouseFocus = function()
+    return focusedRegion
 end
+_G.GetMouseFoci = nil
 
 assert(loadfile("UI/ItemHotkeys.lua"))("ForeverBetterBags", namespace)
 
@@ -139,16 +141,47 @@ assert(tooltip.lines[2]:find("AddOns > Better Bags", 1, true), "tooltip explains
 _G.GetBindingKey = originalGetBindingKey
 _G.GetBindingText = originalGetBindingText
 
--- The focus can be a child region; the resolver must walk up to the item button.
-assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut resolves item from mouse focus")
+-- The item tooltip hook appends shortcuts after Blizzard's item-tooltip population.
+local hookedTooltip = {
+    lines = {},
+    doubleLines = {},
+    handlers = {},
+    AddLine = function(self, text)
+        self.lines[#self.lines + 1] = text
+    end,
+    AddDoubleLine = function(self, left, right)
+        self.doubleLines[#self.doubleLines + 1] = { left, right }
+    end,
+    HookScript = function(self, scriptName, callback)
+        self.handlers[scriptName] = callback
+    end,
+}
+namespace.UI.hoveredItemButton = button
+namespace.UI.HookItemTooltip(hookedTooltip)
+assert(type(hookedTooltip.handlers.OnTooltipSetItem) == "function", "item tooltip hook is installed")
+hookedTooltip.handlers.OnTooltipSetItem(hookedTooltip)
+assert(hookedTooltip.lines[1] == "State 0: No change", "tooltip hook adds current item state")
+assert(hookedTooltip.lines[2] == "Better Bags shortcuts", "tooltip hook adds shortcut heading")
+assert(#hookedTooltip.doubleLines == 2, "tooltip hook adds both shortcut rows")
+namespace.UI.AddHoveredItemTooltipLines(hookedTooltip, button)
+assert(#hookedTooltip.doubleLines == 2, "direct and delayed tooltip paths do not duplicate shortcut rows")
+namespace.UI.hoveredItemButton = nil
+namespace.UI.ResetItemTooltip(hookedTooltip)
+
+-- The OnEnter cache is preferred while the cursor is over the custom inventory item.
+namespace.UI.hoveredItemButton = button
+assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut resolves the cached hovered item")
 assert(currentState == 1, "cycle hotkey moves state 0 to 1")
 assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut can be repeated")
 assert(currentState == 2, "cycle hotkey moves state 1 to 2")
 assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut can complete its cycle")
 assert(currentState == 0, "cycle hotkey moves state 2 to 0")
 
+-- Legacy GetMouseFocus() is supported by the Forever 1.60.1 client.
+namespace.UI.hoveredItemButton = nil
+focusedRegion = iconRegion
 currentState = 3
-assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut handles a Trash item")
+assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut resolves the item through GetMouseFocus")
 assert(currentState == 0, "cycling from Trash returns to state 0")
 
 assert(namespace.UI.ToggleHoveredItemTrashState(), "Trash shortcut resolves item from mouse focus")
@@ -158,6 +191,7 @@ assert(currentState == 0, "Trash hotkey returns to state 0")
 assert(refreshCount == 6, "UI refreshes after successful state changes")
 
 -- The IsMouseOver fallback also works if the client returns an empty focus list.
+namespace.UI.hoveredItemButton = nil
 focusedRegion = nil
 mouseOverButton = true
 assert(namespace.UI.CycleHoveredItemState(), "IsMouseOver fallback resolves the hovered item")
@@ -172,13 +206,14 @@ assert(namespace.UI.ToggleHoveredItemTrashState() == false, "stale item location
 assert(currentState == 1, "stale item does not have its state changed")
 
 -- A stale OnEnter/OnLeave cache must not be used when the cursor is elsewhere.
-namespace.UI.hoveredItemButton = button
+namespace.UI.hoveredItemButton = nil
 focusedRegion = nil
 mouseOverButton = false
 assert(namespace.UI.CycleHoveredItemState() == false, "shortcuts require the cursor to be over an item")
 assert(messages[#messages]:find("Hover an item in Forever Better Bags", 1, true), "missing-hover message is clear")
 assert(refreshCount == previousRefreshCount, "invalid target does not refresh the UI")
 
+_G.GetMouseFocus = originalGetMouseFocus
 _G.GetMouseFoci = originalGetMouseFoci
 
 print("Item-hotkey tests passed.")
