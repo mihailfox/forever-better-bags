@@ -17,8 +17,8 @@ local function IsItemProtected(item)
     if item.lockedByClient then
         return true
     end
-    local state = NS.ItemManager and NS.ItemManager.GetState(item) or item.state
-    return state and (state.locked or state.trash) or false
+    local state = NS.ItemManager and NS.ItemManager.GetState(item) or item.state or 0
+    return state == NS.ItemManager.STATE.LOCKED or state == NS.ItemManager.STATE.TRASH
 end
 
 local function IsEligibleForCharacterBank(item, bankType)
