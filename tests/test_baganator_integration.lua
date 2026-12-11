@@ -29,11 +29,11 @@ local function NewFrame()
     function frame:SetBackdrop(value) self.backdrop = value end
     function frame:SetBackdropColor(...) self.backdropColor = { ... } end
     function frame:SetBackdropBorderColor(...) self.borderColor = { ... } end
-    function frame:CreateFontString()
+    function frame.CreateFontString()
         badgeFont = {
-            SetPoint = function(self, ...) self.point = { ... } end,
-            SetText = function(self, value) self.text = value end,
-            SetTextColor = function(self, ...) self.color = { ... } end,
+            SetPoint = function(fontString, ...) fontString.point = { ... } end,
+            SetText = function(fontString, value) fontString.text = value end,
+            SetTextColor = function(fontString, ...) fontString.color = { ... } end,
         }
         return badgeFont
     end
