@@ -8,8 +8,67 @@ local FLAG_LABELS = {
     toBank = "Bank mark",
 }
 
-local function GetCurrentHoveredItem()
-    local button = NS.UI.hoveredItemButton
+local function FindItemButtonFromRegion(region, rootFrame)
+    local current = region
+    local candidate
+
+    while current and current ~= rootFrame do
+        if current.item and current.slot then
+            candidate = current
+        end
+
+        if type(current.GetParent) ~= "function" then
+            return nil
+        end
+
+        local ok, parent = pcall(current.GetParent, current)
+        if not ok then
+            return nil
+        end
+        current = parent
+    end
+
+    if current == rootFrame then
+        return candidate
+    end
+    return nil
+end
+
+local function GetHoveredItemButton()
+    local frame = NS.UI.frame
+    if not frame then
+        return nil
+    end
+
+    -- Forever 1.60.1 exposes GetMouseFoci(), not the legacy GetMouseFocus().
+    -- Resolve the actual item button from the current focus hierarchy instead of
+    -- relying on OnEnter/OnLeave state, which can be cleared by tooltip/UI changes.
+    if type(GetMouseFoci) == "function" then
+        local ok, focusRegions = pcall(GetMouseFoci)
+        if ok and type(focusRegions) == "table" then
+            for _, region in ipairs(focusRegions) do
+                local button = FindItemButtonFromRegion(region, frame)
+                if button then
+                    return button
+                end
+            end
+        end
+    end
+
+    -- Fallback for clients that expose IsMouseOver() but no focus list.
+    for _, button in ipairs(frame.itemButtons or {}) do
+        if button and button.item and type(button.IsMouseOver) == "function" then
+            local ok, isMouseOver = pcall(button.IsMouseOver, button)
+            if ok and isMouseOver then
+                return button
+            end
+        end
+    end
+
+    return nil
+end
+
+local function GetCurrentHoveredItem(button)
     local sourceItem = button and button.item
     if not sourceItem then
         return nil
@@ -47,15 +106,14 @@ function NS.UI.ToggleHoveredItemFlag(flag)
         return false
     end
 
-    local button = NS.UI.hoveredItemButton
+    local button = GetHoveredItemButton()
     if not button or not button.item then
         NS.Print("Hover an item in Forever Better Bags before using this shortcut.")
         return false
     end
 
-    local item = GetCurrentHoveredItem()
+    local item = GetCurrentHoveredItem(button)
     if not item then
-        NS.UI.hoveredItemButton = nil
         NS.Print("The item under the cursor changed. Move the cursor over it and try again.")
         return false
     end
