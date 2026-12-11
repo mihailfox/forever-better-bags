@@ -111,7 +111,11 @@ local function MoveStack(item, destination)
     end
 
     local picked, pickError = pcall(pickup, item.containerIndex, item.slotIndex)
-    if not picked or CursorState() ~= true then
+    local cursorAfterPickup = CursorState()
+    if not picked or cursorAfterPickup ~= true then
+        if cursorAfterPickup == true then
+            PutCursorBack(item.containerIndex, item.slotIndex)
+        end
         return false, 0, "Could not pick up the source stack: " .. tostring(pickError or "cursor unchanged")
     end
 
