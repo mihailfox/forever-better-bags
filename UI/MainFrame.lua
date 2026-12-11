@@ -323,6 +323,7 @@ end
 local function CreateItemButton(parent)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(SLOT_SIZE, SLOT_SIZE)
+    button:EnableMouse(true)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -342,6 +343,7 @@ local function CreateItemButton(parent)
     button.count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
 
     button.stateBadge = CreateFrame("Frame", nil, button, "BackdropTemplate")
+    button.stateBadge:EnableMouse(false)
     button.stateBadge:SetSize(16, 16)
     button.stateBadge:SetPoint("TOPRIGHT", button, "TOPRIGHT", -1, -1)
     button.stateBadge:SetFrameLevel(button:GetFrameLevel() + 3)
