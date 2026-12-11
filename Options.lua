@@ -164,19 +164,15 @@ local function BuildPanel()
         end
         return first or "Not assigned"
     end
-    local lockBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    lockBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -107)
-    lockBinding:SetText("Toggle Item Lock: " .. BindingText("FBB_TOGGLE_ITEM_LOCK"))
+    local cycleBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    cycleBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -107)
+    cycleBinding:SetText("Cycle Item State: " .. BindingText("FBB_CYCLE_ITEM_STATE"))
     local trashBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     trashBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -127)
-    trashBinding:SetText("Toggle Trash Mark: " .. BindingText("FBB_TOGGLE_ITEM_TRASH"))
-    local bankBinding = keyCard:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    bankBinding:SetPoint("TOPLEFT", keyCard, "TOPLEFT", 18, -147)
-    bankBinding:SetText("Toggle Bank Mark: " .. BindingText("FBB_TOGGLE_ITEM_BANK"))
+    trashBinding:SetText("Toggle Trash State: " .. BindingText("FBB_TOGGLE_TRASH_STATE"))
     panel:SetScript("OnShow", function()
-        lockBinding:SetText("Toggle Item Lock: " .. BindingText("FBB_TOGGLE_ITEM_LOCK"))
-        trashBinding:SetText("Toggle Trash Mark: " .. BindingText("FBB_TOGGLE_ITEM_TRASH"))
-        bankBinding:SetText("Toggle Bank Mark: " .. BindingText("FBB_TOGGLE_ITEM_BANK"))
+        cycleBinding:SetText("Cycle Item State: " .. BindingText("FBB_CYCLE_ITEM_STATE"))
+        trashBinding:SetText("Toggle Trash State: " .. BindingText("FBB_TOGGLE_TRASH_STATE"))
     end)
 
     local transferCard = CreateCard(
