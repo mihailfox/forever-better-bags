@@ -131,6 +131,7 @@ function NS.Storage.ScanContainer(descriptor)
                 containerIndex = descriptor.index,
                 containerID = descriptor.id,
                 containerKind = descriptor.kind,
+                guildBankTab = descriptor.guildBankTab,
                 slotIndex = slotIndex,
                 bagFamily = family,
                 bagKind = descriptor.bagKind or NS.Item.GetBagKind(family, descriptor.kind),
