@@ -7,7 +7,6 @@ local WIDGET_ID = "forever_better_bags_item_state"
 local WIDGET_LABEL = "Forever Better Bags item state"
 
 local itemIndex = {}
-local indexedItems = 0
 
 local function MakeLocationKey(kind, containerID, slotID)
     return tostring(kind) .. ":" .. tostring(containerID) .. ":" .. tostring(slotID)
@@ -15,12 +14,9 @@ end
 
 local function RebuildItemIndex()
     wipe(itemIndex)
-    indexedItems = 0
-
     for _, item in ipairs(NS.Storage.items or {}) do
         if item.containerIndex ~= nil and item.slotIndex ~= nil then
             itemIndex[MakeLocationKey("bag", item.containerIndex, item.slotIndex)] = item
-            indexedItems = indexedItems + 1
         end
 
         if item.guildBankTab ~= nil and item.slotIndex ~= nil then
