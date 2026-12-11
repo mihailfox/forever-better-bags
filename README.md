@@ -27,7 +27,7 @@ The two keybindings appear under **Options → Key Bindings → AddOns → Bette
 - **Cycle Item State:** 0 → 1 → 2 → 0. If the current state is 3, it returns to 0.
 - **Toggle Trash State:** any state → 3; state 3 → 0.
 
-The shortcuts act on the item currently hovered in Baganator's live combined-bag view.
+The shortcuts act on the item currently hovered in Baganator's live combined-bag view. A **Transfer Marked** button is placed in the Baganator backpack toolbar.
 
 Locked items are protected from native pickup, drag and drop actions on Baganator's live item buttons. The original Blizzard item-button handlers are retained for unlocked items, including the native Split Stack modifier. Locked, client-locked and trash-marked items are also excluded from the addon's bank-transfer and bulk auto-deposit safeguards.
 
@@ -41,7 +41,7 @@ Bag compatibility is derived from the client's item-family metadata wherever ava
 - Purchased character-bank tabs.
 - Viewable guild-bank tabs.
 
-**Transfer Marked** moves only state-2 items from character bags to the character bank. It checks bank eligibility, prefers compatible partial stacks before empty slots, and rechecks source and destination state before moving items.
+**Transfer Marked** (the button in Baganator's backpack toolbar) moves only state-2 items from character bags to the character bank. It checks bank eligibility, prefers compatible partial stacks before empty slots, and rechecks source and destination state before moving items.
 
 Guild-bank deposits and withdrawals remain explicit per-item operations and apply the client's tab permissions and withdrawal limits. The **Deposit Reagents** button is attached to Baganator's bank view and calls Forever's native auto-deposit API. The automatic option is disabled by default.
 
