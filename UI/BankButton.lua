@@ -6,6 +6,64 @@ local function GetCharacterBankType()
     return Enum and Enum.BankType and Enum.BankType.Character
 end
 
+local function IsPlayerBagItem(item)
+    return item.containerKind == NS.CONTAINER_KIND.BACKPACK
+        or item.containerKind == NS.CONTAINER_KIND.NORMAL_BAG
+        or item.containerKind == NS.CONTAINER_KIND.REAGENT_BAG
+        or item.containerKind == NS.CONTAINER_KIND.KEYRING
+end
+
+local function IsItemProtected(item)
+    if item.lockedByClient then
+        return true
+    end
+    local state = NS.ItemManager and NS.ItemManager.GetState(item) or item.state
+    return state and (state.locked or state.trash) or false
+end
+
+local function IsEligibleForCharacterBank(item, bankType)
+    if not ItemLocation or not ItemLocation.CreateFromBagAndSlot
+        or not C_Bank or not C_Bank.IsItemAllowedInBankType then
+        return nil
+    end
+
+    local locationOK, itemLocation = pcall(
+        ItemLocation.CreateFromBagAndSlot,
+        ItemLocation,
+        item.containerIndex,
+        item.slotIndex
+    )
+    if not locationOK or not itemLocation then
+        return nil
+    end
+
+    local allowedOK, allowed = pcall(C_Bank.IsItemAllowedInBankType, bankType, itemLocation)
+    if not allowedOK then
+        return nil
+    end
+    return allowed and true or false
+end
+
+local function HasProtectedEligibleItems(bankType)
+    if not NS.Storage or type(NS.Storage.Refresh) ~= "function" then
+        return false, "Inventory state is unavailable; refusing bulk deposit."
+    end
+
+    NS.Storage.Refresh()
+    for _, item in ipairs(NS.Storage.items or {}) do
+        if IsPlayerBagItem(item) and IsItemProtected(item) then
+            local eligible = IsEligibleForCharacterBank(item, bankType)
+            if eligible ~= false then
+                return true,
+                    "A locked or trash-marked item may be eligible for bank deposit. "
+                    .. "Clear its management flag before using bulk deposit."
+            end
+        end
+    end
+
+    return false
+end
+
 function NS.BankActions.CanAutoDeposit()
     local bankType = GetCharacterBankType()
     if bankType == nil or not C_Bank or not C_Bank.AutoDepositItemsIntoBank then
@@ -17,6 +75,11 @@ function NS.BankActions.CanAutoDeposit()
         if not ok or not supported then
             return false, "The character bank does not support auto-deposit."
         end
+    end
+
+    local hasProtectedItems, reason = HasProtectedEligibleItems(bankType)
+    if hasProtectedItems then
+        return false, reason
     end
 
     return true
