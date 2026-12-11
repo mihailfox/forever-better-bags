@@ -6,8 +6,8 @@ It provides a unified view of character bags and available storage, persistent i
 
 ## Implemented
 
-- Unified inventory window opened with `/fbb` or a user-assigned keybinding.
-- Optional keybindings to toggle the inventory window, open Options, or toggle the hovered item's lock, trash and bank marks; no keys are preassigned.
+- Unified inventory window opened with `/fbb`.
+- Optional keybindings to toggle the hovered item's lock, trash and bank marks; no keys are preassigned.
 - Native Split Stack modifier support in the inventory window, respecting the player's game setting.
 - Addon-locked items cannot be picked up, moved, split or transferred through the Forever Better Bags window; the lock is rechecked before split confirmation.
 - Backpack, four standard equipped bags, dedicated reagent bag and keyring discovery.
