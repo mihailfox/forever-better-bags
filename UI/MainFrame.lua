@@ -1,0 +1,491 @@
+local _, NS = ...
+
+NS.UI = NS.UI or {}
+
+local FRAME_WIDTH = 610
+local FRAME_HEIGHT = 520
+local SLOT_SIZE = 44
+local SLOT_GAP = 6
+local GRID_COLUMNS = 10
+
+local function SetPanelBackdrop(frame, backgroundAlpha)
+    frame:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = false,
+        edgeSize = 14,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    frame:SetBackdropColor(0.025, 0.035, 0.055, backgroundAlpha or 0.96)
+    frame:SetBackdropBorderColor(0.24, 0.34, 0.46, 0.95)
+end
+
+local function CreateTextButton(parent, text, width, height)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(width, height or 24)
+    button:SetText(text)
+    return button
+end
+
+local function GetItemName(item)
+    if item.name and item.name ~= "" then
+        return item.name
+    end
+    if item.itemLink and GetItemInfo then
+        local name = GetItemInfo(item.itemLink)
+        if name then
+            item.name = name
+            return name
+        end
+    end
+    return item.itemLink or ("Item " .. tostring(item.itemID or "?"))
+end
+
+local function ItemMatchesFilter(item, filter, searchText)
+    local state = NS.ItemManager.GetState(item)
+    if filter == "locked" and not (state and state.locked) then
+        return false
+    elseif filter == "trash" and not (state and state.trash) then
+        return false
+    elseif filter == "toBank" and not (state and state.toBank) then
+        return false
+    end
+
+    if searchText ~= "" then
+        local name = GetItemName(item):lower()
+        if not name:find(searchText, 1, true) then
+            return false
+        end
+    end
+    return true
+end
+
+local function GetVisibleSlots()
+    local frame = NS.UI.frame
+    local filter = frame.selectedFilter or "all"
+    local searchText = (frame.searchBox and frame.searchBox:GetText() or ""):lower()
+    local selectedContainer = frame.selectedContainer or "all"
+    local visible = {}
+
+    for _, container in ipairs(NS.Storage.containers) do
+        if selectedContainer == "all" or selectedContainer == container.id then
+            if selectedContainer == "all" and filter == "all" and searchText == "" then
+                -- The combined view is a compact list of occupied slots.
+                for _, item in ipairs(container.items or {}) do
+                    visible[#visible + 1] = { item = item }
+                end
+            elseif selectedContainer ~= "all" and filter == "all" and searchText == "" then
+                local bySlot = {}
+                for _, item in ipairs(container.items or {}) do
+                    bySlot[item.slotIndex] = item
+                end
+                for slotIndex = 1, (container.slotCount or 0) do
+                    visible[#visible + 1] = {
+                        item = bySlot[slotIndex],
+                        empty = bySlot[slotIndex] == nil,
+                        slotIndex = slotIndex,
+                    }
+                end
+            else
+                for _, item in ipairs(container.items or {}) do
+                    if ItemMatchesFilter(item, filter, searchText) then
+                        visible[#visible + 1] = { item = item }
+                    end
+                end
+            end
+        end
+    end
+
+    return visible
+end
+
+local function RefreshFilterButtons()
+    local frame = NS.UI.frame
+    for filter, button in pairs(frame.filterButtons) do
+        if filter == frame.selectedFilter then
+            button:SetNormalFontObject("GameFontHighlight")
+        else
+            button:SetNormalFontObject("GameFontNormal")
+        end
+    end
+end
+
+local function RefreshContainerButtons()
+    local frame = NS.UI.frame
+    for _, button in ipairs(frame.containerButtons) do
+        button:Hide()
+        button:SetParent(nil)
+    end
+    wipe(frame.containerButtons)
+
+    local function AddContainerButton(id, label, order)
+        local button = CreateTextButton(frame, label, 66, 24)
+        button:SetPoint("TOPLEFT", frame, "TOPLEFT", 18 + ((order - 1) * 70), -52)
+        button:SetScript("OnClick", function()
+            frame.selectedContainer = id
+            RefreshContainerButtons()
+            NS.UI.RefreshGrid()
+        end)
+
+        if frame.selectedContainer == id then
+            button:SetNormalFontObject("GameFontHighlight")
+        else
+            button:SetNormalFontObject("GameFontNormal")
+        end
+        frame.containerButtons[#frame.containerButtons + 1] = button
+    end
+
+    AddContainerButton("all", "All Bags", 1)
+    local order = 2
+    for _, container in ipairs(NS.Storage.containers) do
+        local label = container.label
+        if #label > 10 then
+            label = label:sub(1, 9) .. "."
+        end
+        AddContainerButton(container.id, label, order)
+        order = order + 1
+    end
+end
+
+local function HideContextMenu()
+    if NS.UI.contextMenu then
+        NS.UI.contextMenu:Hide()
+    end
+end
+
+local function OpenItemContextMenu(item, anchor)
+    HideContextMenu()
+
+    local menu = NS.UI.contextMenu
+    if not menu then
+        menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        menu:SetSize(190, 132)
+        menu:SetFrameStrata("DIALOG")
+        menu:SetClampedToScreen(true)
+        SetPanelBackdrop(menu, 0.99)
+        NS.UI.contextMenu = menu
+
+        menu.buttons = {}
+        local actions = {
+            { flag = "locked", label = "Toggle Lock" },
+            { flag = "trash", label = "Mark / Unmark Trash" },
+            { flag = "toBank", label = "Mark / Unmark for Bank" },
+        }
+
+        for index, action in ipairs(actions) do
+            local button = CreateTextButton(menu, action.label, 166, 23)
+            button:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -9 - ((index - 1) * 25))
+            button:SetScript("OnClick", function(self)
+                if self.item then
+                    NS.ItemManager.ToggleFlag(self.item, action.flag)
+                    HideContextMenu()
+                    NS.UI.RefreshGrid()
+                    NS.UI.RefreshFooter()
+                end
+            end)
+            menu.buttons[index] = button
+        end
+
+        local clearButton = CreateTextButton(menu, "Clear All Flags", 166, 23)
+        clearButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -86)
+        clearButton:SetScript("OnClick", function(self)
+            if self.item then
+                NS.ItemManager.ClearFlags(self.item)
+                HideContextMenu()
+                NS.UI.RefreshGrid()
+                NS.UI.RefreshFooter()
+            end
+        end)
+        menu.clearButton = clearButton
+    end
+
+    for _, button in ipairs(menu.buttons) do
+        button.item = item
+    end
+    menu.clearButton.item = item
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 4, 0)
+    menu:Show()
+end
+
+local function CreateItemButton(parent)
+    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    button:SetSize(SLOT_SIZE, SLOT_SIZE)
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = false,
+        edgeSize = 10,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    button:SetBackdropColor(0.04, 0.05, 0.07, 1)
+    button:SetBackdropBorderColor(0.25, 0.29, 0.34, 1)
+
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
+    button.icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
+
+    button.count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    button.count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
+
+    button.status = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    button.status:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -2)
+    button.status:SetJustifyH("LEFT")
+
+    button.slotLabel = button:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    button.slotLabel:SetPoint("CENTER", button, "CENTER", 0, 0)
+
+    button:SetScript("OnEnter", function(self)
+        if self.item and self.item.itemLink and GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetHyperlink(self.item.itemLink)
+            GameTooltip:Show()
+        end
+    end)
+    button:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+    button:SetScript("OnClick", function(self, mouseButton)
+        if not self.item then
+            return
+        end
+        if mouseButton == "RightButton" then
+            OpenItemContextMenu(self.item, self)
+        end
+    end)
+
+    return button
+end
+
+local function RenderItemButton(button, slot)
+    local item = slot and slot.item
+    button.item = item
+    button.icon:SetTexture(item and item.icon or nil)
+    button.count:SetText(item and item.count and item.count > 1 and item.count or "")
+    button.status:SetText("")
+    button.slotLabel:SetText(slot and slot.empty and tostring(slot.slotIndex) or "")
+
+    if not item then
+        button:SetBackdropBorderColor(0.20, 0.23, 0.28, 0.8)
+        button:SetBackdropColor(0.025, 0.03, 0.04, 0.8)
+        return
+    end
+
+    local state = NS.ItemManager.GetState(item)
+    local statusText = ""
+    if state then
+        if state.locked then
+            statusText = statusText .. "|cffffffffL|r"
+        end
+        if state.trash then
+            statusText = statusText .. "|cffff4444T|r"
+        end
+        if state.toBank then
+            statusText = statusText .. "|cff55bbffB|r"
+        end
+    end
+    button.status:SetText(statusText)
+
+    if item.quality and GetItemQualityColor then
+        local red, green, blue = GetItemQualityColor(item.quality)
+        button:SetBackdropBorderColor(red, green, blue, 1)
+    else
+        button:SetBackdropBorderColor(0.25, 0.29, 0.34, 1)
+    end
+    button:SetBackdropColor(0.04, 0.05, 0.07, 1)
+end
+
+local function CreateFrameUI()
+    if NS.UI.frame then
+        return NS.UI.frame
+    end
+
+    local frame = CreateFrame("Frame", "ForeverBetterBagsFrame", UIParent, "BackdropTemplate")
+    frame:SetSize(FRAME_WIDTH, FRAME_HEIGHT)
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    frame:SetFrameStrata("DIALOG")
+    frame:SetClampedToScreen(true)
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", function(self)
+        self:StartMoving()
+    end)
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+    end)
+    frame:SetScript("OnHide", HideContextMenu)
+    SetPanelBackdrop(frame, 0.97)
+
+    local accent = frame:CreateTexture(nil, "ARTWORK")
+    accent:SetTexture("Interface\\Buttons\\WHITE8X8")
+    accent:SetVertexColor(0.20, 0.62, 0.92, 1)
+    accent:SetSize(3, 34)
+    accent:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -14)
+
+    local title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("LEFT", accent, "RIGHT", 10, 0)
+    title:SetText(NS.ADDON_TITLE)
+    title:SetTextColor(1, 0.82, 0.35)
+
+    local subtitle = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    subtitle:SetPoint("LEFT", title, "RIGHT", 12, 0)
+    subtitle:SetText("Inventory Manager")
+    subtitle:SetTextColor(0.65, 0.72, 0.82)
+
+    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
+
+    frame.containerButtons = {}
+    frame.filterButtons = {}
+    frame.selectedContainer = "all"
+    frame.selectedFilter = "all"
+
+    local filters = {
+        { key = "all", label = "All", width = 52 },
+        { key = "locked", label = "Locked", width = 66 },
+        { key = "trash", label = "Trash", width = 62 },
+        { key = "toBank", label = "To Bank", width = 72 },
+    }
+    local xOffset = 18
+    for _, filter in ipairs(filters) do
+        local button = CreateTextButton(frame, filter.label, filter.width, 23)
+        button:SetPoint("TOPLEFT", frame, "TOPLEFT", xOffset, -86)
+        button:SetScript("OnClick", function()
+            frame.selectedFilter = filter.key
+            RefreshFilterButtons()
+            NS.UI.RefreshGrid()
+        end)
+        frame.filterButtons[filter.key] = button
+        xOffset = xOffset + filter.width + 5
+    end
+
+    local searchBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+    searchBox:SetSize(205, 23)
+    searchBox:SetAutoFocus(false)
+    searchBox:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -36, -86)
+    searchBox:SetTextInsets(5, 5, 0, 0)
+    searchBox:SetScript("OnTextChanged", function()
+        NS.UI.RefreshGrid()
+    end)
+    frame.searchBox = searchBox
+
+    local searchLabel = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    searchLabel:SetPoint("BOTTOMLEFT", searchBox, "TOPLEFT", 0, 3)
+    searchLabel:SetText("Search")
+
+    local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -121)
+    scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -34, 58)
+    scroll:EnableMouseWheel(true)
+
+    local grid = CreateFrame("Frame", nil, scroll)
+    grid:SetSize(520, 200)
+    scroll:SetScrollChild(grid)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local current = self:GetVerticalScroll() or 0
+        local maximum = self:GetVerticalScrollRange() or 0
+        self:SetVerticalScroll(math.max(0, math.min(maximum, current - (delta * 45))))
+    end)
+
+    frame.scrollFrame = scroll
+    frame.grid = grid
+    frame.itemButtons = {}
+
+    local footer = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 18, 19)
+    footer:SetJustifyH("LEFT")
+    frame.footer = footer
+
+    NS.UI.frame = frame
+    return frame
+end
+
+function NS.UI.RefreshFooter()
+    if not NS.UI.frame then
+        return
+    end
+    local counts = NS.ItemManager.GetCounts(NS.Storage.items)
+    NS.UI.frame.footer:SetText(string.format(
+        "Items: %d    Locked: %d    Trash: %d    To Bank: %d",
+        counts.total,
+        counts.locked,
+        counts.trash,
+        counts.toBank
+    ))
+end
+
+function NS.UI.RefreshGrid()
+    local frame = NS.UI.frame
+    if not frame then
+        return
+    end
+
+    local visibleSlots = GetVisibleSlots()
+    local requiredButtons = #visibleSlots
+    for index = 1, requiredButtons do
+        if not frame.itemButtons[index] then
+            frame.itemButtons[index] = CreateItemButton(frame.grid)
+        end
+        local button = frame.itemButtons[index]
+        local column = (index - 1) % GRID_COLUMNS
+        local row = math.floor((index - 1) / GRID_COLUMNS)
+        button:ClearAllPoints()
+        button:SetPoint(
+            "TOPLEFT",
+            frame.grid,
+            "TOPLEFT",
+            column * (SLOT_SIZE + SLOT_GAP),
+            -row * (SLOT_SIZE + SLOT_GAP)
+        )
+        RenderItemButton(button, visibleSlots[index])
+        button:Show()
+    end
+
+    for index = requiredButtons + 1, #frame.itemButtons do
+        frame.itemButtons[index]:Hide()
+        frame.itemButtons[index].item = nil
+    end
+
+    local rows = math.max(1, math.ceil(requiredButtons / GRID_COLUMNS))
+    frame.grid:SetHeight(rows * (SLOT_SIZE + SLOT_GAP))
+    frame.scrollFrame:SetVerticalScroll(0)
+end
+
+function NS.UI.Refresh()
+    if not NS.UI.frame then
+        return
+    end
+    RefreshContainerButtons()
+    RefreshFilterButtons()
+    NS.UI.RefreshGrid()
+    NS.UI.RefreshFooter()
+end
+
+function NS.UI.RefreshIfShown()
+    if NS.UI.frame and NS.UI.frame:IsShown() then
+        NS.UI.Refresh()
+    end
+end
+
+function NS.UI.Toggle()
+    local frame = CreateFrameUI()
+    if frame:IsShown() then
+        frame:Hide()
+        return
+    end
+
+    NS.Storage.Refresh()
+    frame:Show()
+    NS.UI.Refresh()
+end
+
+function NS.UI.Open()
+    local frame = CreateFrameUI()
+    NS.Storage.Refresh()
+    frame:Show()
+    NS.UI.Refresh()
+end
