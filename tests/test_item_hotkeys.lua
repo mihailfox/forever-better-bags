@@ -243,6 +243,51 @@ assert(#hookedTooltip.doubleLines == 2, "direct and delayed tooltip paths do not
 namespace.UI.hoveredItemButton = nil
 namespace.UI.ResetItemTooltip(hookedTooltip)
 
+-- Forever 1.60.1 uses TooltipDataProcessor rather than OnTooltipSetItem.
+local originalProcessor = _G.TooltipDataProcessor
+local originalEnum = _G.Enum
+local originalGlobalTooltip = _G.GameTooltip
+local postCall
+local registeredType
+_G.TooltipDataProcessor = {
+    AddTooltipPostCall = function(dataType, callback)
+        registeredType = dataType
+        postCall = callback
+    end,
+}
+_G.Enum = { TooltipDataType = { Item = 0 } }
+local modernTooltip = {
+    lines = {},
+    doubleLines = {},
+    handlers = {},
+    AddLine = function(self, text)
+        self.lines[#self.lines + 1] = text
+    end,
+    AddDoubleLine = function(self, left, right)
+        self.doubleLines[#self.doubleLines + 1] = { left, right }
+    end,
+    HookScript = function(self, scriptName, callback)
+        self.handlers[scriptName] = callback
+    end,
+}
+_G.GameTooltip = modernTooltip
+namespace.UI.tooltipPostCallHooked = nil
+namespace.UI.hoveredItemButton = button
+namespace.UI.HookItemTooltip(modernTooltip)
+assert(registeredType == 0, "modern tooltip hook registers the Item data type")
+assert(type(postCall) == "function", "modern tooltip post-call is registered")
+postCall(modernTooltip, { id = 1234 })
+assert(modernTooltip.lines[1] == "State 0: No change", "modern tooltip callback adds item state")
+assert(modernTooltip.lines[2] == "Better Bags shortcuts", "modern tooltip callback adds shortcuts")
+assert(#modernTooltip.doubleLines == 2, "modern tooltip callback adds both shortcuts")
+postCall(modernTooltip, { id = 9999 })
+assert(#modernTooltip.doubleLines == 2, "modern callback ignores a different item ID")
+_G.GameTooltip = originalGlobalTooltip
+_G.TooltipDataProcessor = originalProcessor
+_G.Enum = originalEnum
+namespace.UI.tooltipPostCallHooked = nil
+namespace.UI.hoveredItemButton = nil
+
 -- The OnEnter cache is preferred while the cursor is over the custom inventory item.
 namespace.UI.hoveredItemButton = button
 assert(namespace.UI.CycleHoveredItemState(), "cycle shortcut resolves the cached hovered item")
