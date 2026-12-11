@@ -58,7 +58,15 @@ Forever 1.60.1 exposes the equipped ReagentBag container, not a separate reagent
 
 Item locks prevent pickup, movement, splitting and addon-initiated transfers through the Forever Better Bags window. This does not intercept clicks in Blizzard's separate native bag frames. Trash marking is a review flag only; it does not delete an item.
 
-Keybindings are registered through the client's AddOns keybinding list and intentionally have no default assignment. The item-state shortcuts act on the item currently under the cursor in the Forever Better Bags grid. This avoids silently replacing keys already used by the game or other addons. The Split Stack modifier continues to use the client's own modified-click setting.
+## Keybindings
+
+The three independently configurable shortcuts appear under **Options → Key Bindings → AddOns → Better Bags**:
+
+- **Toggle Item Lock**
+- **Toggle Item Trash Mark**
+- **Toggle Item Bank Mark**
+
+They intentionally have no default assignment. Each shortcut resolves the item currently under the cursor in the Forever Better Bags grid using the client's live mouse-focus list. This avoids silently replacing keys already used by the game or other addons. The Split Stack modifier continues to use the client's own modified-click setting.
 
 ## Compatibility
 
