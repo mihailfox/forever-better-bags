@@ -205,19 +205,29 @@ local function OpenItemContextMenu(item, anchor)
 
         menu.buttons = {}
         local actions = {
-            { flag = "locked", label = "Set Locked (1)" },
-            { flag = "toBank", label = "Mark for Transfer (2)" },
-            { flag = "trash", label = "Mark as Trash (3)" },
+            { action = "cycle", label = "Cycle State (0 → 1 → 2 → 0)" },
+            { action = "trash", label = "Toggle Trash State (3)" },
         }
 
         for index, action in ipairs(actions) do
-            local flag = action.flag
+            local actionName = action.action
             local label = action.label
             local button = CreateTextButton(menu, label, 166, 23)
             button:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -9 - ((index - 1) * 25))
             button:SetScript("OnClick", function(self)
                 if self.item then
-                    NS.ItemManager.ToggleFlag(self.item, flag)
+                    if actionName == "cycle" then
+                        NS.ItemManager.CycleState(self.item)
+                    else
+                        NS.ItemManager.ToggleTrashState(self.item)
+                    end
+                    local stateInfo = NS.ItemManager.GetStateInfo(self.item)
+                    NS.Print(string.format(
+                        "%s: state %d (%s).",
+                        GetItemName(self.item),
+                        stateInfo.value,
+                        stateInfo.label
+                    ))
                     HideContextMenu()
                     NS.UI.RefreshGrid()
                     NS.UI.RefreshFooter()
@@ -227,7 +237,7 @@ local function OpenItemContextMenu(item, anchor)
         end
 
         local clearButton = CreateTextButton(menu, "Reset State (0)", 166, 23)
-        clearButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -86)
+        clearButton:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -61)
         clearButton:SetScript("OnClick", function(self)
             if self.item then
                 NS.ItemManager.ClearFlags(self.item)
