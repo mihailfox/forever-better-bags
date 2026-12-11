@@ -146,6 +146,11 @@ end
 function NS.GuildBankTransfer.Withdraw(tab, slot)
     local permission, reason = GetTabPermissions(tab)
     if not permission then return false, reason end
+    if type(GetCurrentGuildBankTab) == "function"
+        and GetCurrentGuildBankTab() ~= tab then
+        return false,
+            "Select this tab in the native guild bank window first; the client reports remaining withdrawals for the current tab."
+    end
     local guildLeader = type(IsGuildLeader) == "function" and IsGuildLeader() == true
     if permission.dailyLimit == 0 and not guildLeader then
         return false, "This guild-bank tab is deposit-only for your rank."
