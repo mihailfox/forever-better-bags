@@ -80,15 +80,14 @@ def validate_bindings(bindings_path: Path) -> None:
             )
         binding_names.append(name)
 
-        if binding.get("category") != "ADDONS":
+        if binding.get("category") != "BINDING_HEADER_FBB":
             raise TocValidationError(
-                f"Binding {name} must use category='ADDONS' on the Forever client"
+                f"Binding {name} must use category='BINDING_HEADER_FBB' to create the Better Bags section"
             )
 
-        expected_header = "FBB" if index == 0 else None
-        if binding.get("header") != expected_header:
+        if binding.get("header") is not None:
             raise TocValidationError(
-                "The Better Bags header must be declared once on the first binding"
+                "Bindings.xml must use the named category instead of the legacy header attribute"
             )
 
     if tuple(binding_names) != EXPECTED_BINDINGS:
