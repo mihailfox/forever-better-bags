@@ -13,36 +13,57 @@ namespace.Database.Initialize()
 
 local item = { key = "test-item" }
 
-assert(namespace.ItemManager.SetFlag(item, "locked", true), "lock set")
+assert(namespace.ItemManager.SetState(item, 1), "state 1 can be assigned")
+assert(namespace.ItemManager.GetState(item) == 1, "numeric state 1 is locked")
 assert(namespace.ItemManager.IsLocked(item), "item is locked")
 local canMove, moveReason = namespace.ItemManager.CanMove(item)
 assert(canMove == false and moveReason == "Item is locked.", "locked items cannot be moved")
 
-assert(namespace.ItemManager.SetFlag(item, "toBank", true), "bank flag set while locked")
-assert(namespace.ItemManager.IsBankMarked(item), "bank flag is independent")
-local canTransfer = namespace.ItemManager.CanTransferToBank(item)
-assert(canTransfer == false, "locked item cannot be transferred")
+-- Selecting another state replaces the previous state.
+assert(namespace.ItemManager.SetState(item, 2), "state 2 can replace state 1")
+assert(namespace.ItemManager.GetState(item) == 2, "item is now marked for transfer only")
+assert(not namespace.ItemManager.IsLocked(item), "transfer state is not locked")
+assert(namespace.ItemManager.IsBankMarked(item), "state 2 is the bank-transfer state")
+assert(namespace.ItemManager.CanTransferToBank(item), "state 2 can be transferred")
 
-assert(namespace.ItemManager.SetFlag(item, "locked", false), "unlock item")
-assert(namespace.ItemManager.CanTransferToBank(item), "unlocked item can be transferred")
+assert(namespace.ItemManager.SetState(item, 3), "state 3 can replace state 2")
+assert(namespace.ItemManager.GetState(item) == 3, "item is now trash-marked only")
+assert(namespace.ItemManager.IsTrashMarked(item), "state 3 is the trash state")
+assert(not namespace.ItemManager.IsBankMarked(item), "trash state is not a transfer state")
+assert(namespace.ItemManager.CanCleanup(item), "unlocked trash candidate can be cleaned up")
 
-assert(namespace.ItemManager.SetFlag(item, "trash", true), "trash mark set")
-assert(namespace.ItemManager.IsTrashMarked(item), "trash state readable")
-assert(namespace.ItemManager.CanCleanup(item), "unlocked trash item is a cleanup candidate")
+assert(namespace.ItemManager.SetState(item, 1), "state 1 can replace trash state")
+assert(not namespace.ItemManager.CanCleanup(item), "locked item is not a cleanup candidate")
 
-assert(namespace.ItemManager.SetFlag(item, "locked", true), "lock trash item")
-local canCleanup = namespace.ItemManager.CanCleanup(item)
-assert(canCleanup == false, "locked trash item is excluded from cleanup")
+assert(namespace.ItemManager.ToggleState(item, 1), "toggling active state works")
+assert(namespace.ItemManager.GetState(item) == 0, "toggling current state returns to no change")
+assert(namespace.ItemManager.ToggleFlag(item, "toBank"), "semantic flag toggle selects state 2")
+assert(namespace.ItemManager.GetState(item) == 2, "transfer hotkey selects state 2")
+assert(namespace.ItemManager.ToggleFlag(item, "toBank"), "semantic flag toggle clears its active state")
+assert(namespace.ItemManager.GetState(item) == 0, "cleared state is zero")
 
-local counts = namespace.ItemManager.GetCounts({ item })
-assert(counts.total == 1, "total count")
-assert(counts.locked == 1, "locked count")
-assert(counts.trash == 1, "trash count")
-assert(counts.toBank == 1, "bank count")
+local lockedItem = { key = "locked" }
+local transferItem = { key = "transfer" }
+local trashItem = { key = "trash" }
+local unchangedItem = { key = "unchanged" }
+assert(namespace.ItemManager.SetState(lockedItem, 1), "set count-test lock")
+assert(namespace.ItemManager.SetState(transferItem, 2), "set count-test transfer")
+assert(namespace.ItemManager.SetState(trashItem, 3), "set count-test trash")
+local counts = namespace.ItemManager.GetCounts({ lockedItem, transferItem, trashItem, unchangedItem })
+assert(counts.total == 4, "total count")
+assert(counts.unchanged == 1, "state zero count")
+assert(counts.locked == 1, "state one count")
+assert(counts.toBank == 1, "state two count")
+assert(counts.trash == 1, "state three count")
 
-assert(namespace.ItemManager.ClearFlags(item), "clear all flags")
-assert(namespace.ItemManager.GetState(item) == nil, "cleared state removed")
-assert(item.state == nil, "item snapshot state cleared")
+assert(namespace.ItemManager.GetStateInfo(0).label == "No change", "state zero label")
+assert(namespace.ItemManager.GetStateInfo(1).label == "Locked", "state one label")
+assert(namespace.ItemManager.GetStateInfo(2).label == "Marked for transfer", "state two label")
+assert(namespace.ItemManager.GetStateInfo(3).value == 3, "state three badge value")
+
+assert(namespace.ItemManager.ClearFlags(item), "reset state")
+assert(namespace.ItemManager.GetState(item) == 0, "reset state returns zero")
+assert(item.state == 0, "item snapshot state reset to zero")
 
 UnitName = originalUnitName
 GetRealmName = originalGetRealmName
