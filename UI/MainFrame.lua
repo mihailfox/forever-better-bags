@@ -458,6 +458,54 @@ local function CreateFrameUI()
     footer:SetJustifyH("LEFT")
     frame.footer = footer
 
+    local transferButton = CreateTextButton(frame, "Transfer Marked", 124, 26)
+    transferButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -18, 12)
+    transferButton:SetScript("OnClick", function()
+        if not NS.Transfer or not NS.Transfer.TransferMarkedToBank then
+            NS.Print("The bank-transfer module is not available.")
+            return
+        end
+
+        local success, result = NS.Transfer.TransferMarkedToBank()
+        if not success then
+            NS.Print(result or "Bank transfer could not be started.")
+            return
+        end
+
+        NS.Print(string.format(
+            "Bank transfer complete: %d moved, %d skipped.",
+            result.moved or 0,
+            result.skipped or 0
+        ))
+        if result.errors and #result.errors > 0 then
+            NS.Print(result.errors[1])
+            if #result.errors > 1 then
+                NS.Print(string.format("%d additional item(s) were skipped.", #result.errors - 1))
+            end
+        end
+
+        NS.UI.Refresh()
+    end)
+    frame.transferButton = transferButton
+
+    transferButton:SetScript("OnEnter", function(self)
+        if not GameTooltip then
+            return
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Transfer Marked Items")
+        GameTooltip:AddLine(
+            "Moves unlocked, non-trash items marked for banking into empty character-bank slots. Open your personal bank first.",
+            0.75, 0.82, 0.9, true
+        )
+        GameTooltip:Show()
+    end)
+    transferButton:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+
     NS.UI.frame = frame
     return frame
 end
