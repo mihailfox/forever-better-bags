@@ -55,7 +55,7 @@ Unknown family bits are preserved; they must not be silently treated as general-
 
 The global legacy equivalents are used when present.
 
-## Known limitations in this initial foundation
+## Current behaviour and limitations
 
 - Character bag enumeration covers the backpack, four standard bag indexes, the dedicated Forever reagent-bag container at index 5, and the optional keyring at index -1.
 - The Forever 1.60.1 API does not expose a separate reagent-bank storage type; reagent storage is the equipped reagent bag at index 5. The native character-bank auto-deposit operation follows character-bank tab deposit rules.
@@ -63,11 +63,15 @@ The global legacy equivalents are used when present.
 - Account-bank indices, where exposed, are 15-23; they are distinct from the character-bank range.
 - Guild bank is a separate adapter and API surface.
 - Item GUIDs are preferred for persistent item-state keys when the client exposes them. The fallback key includes container and slot coordinates, so a flag may not follow an item after it is moved on clients without item GUID support.
-- The item-management layer persists independent locked, trash and to-bank flags. Every addon-initiated move can check the lock guard; trash marking never deletes an item.
+- The item-management layer persists independent locked, trash and to-bank flags. Addon-initiated transfers reject locked items; the marked-item transfer workflow also skips trash-marked and client-locked items. Trash marking never deletes an item.
 - The personal-bank adapter reads purchased character-bank tab IDs from `C_Bank.FetchPurchasedBankTabIDs(Enum.BankType.Character)`.
 - The bank-frame **Deposit Reagents** button uses `C_Bank.AutoDepositItemsIntoBank(Enum.BankType.Character)` after checking `C_Bank.DoesBankTypeSupportAutoDeposit` when available. It follows the client's bank-tab deposit rules. Automatic invocation on `BANKFRAME_OPENED` is optional and disabled by default.
-- Guild-bank inventory is enumerated through the client GuildBank UI APIs, with only viewable tabs exposed and deposit/withdraw permissions retained as tab metadata. Its item reads are separate from `C_Container` and use the guild-bank tab APIs. Actual transfers to guild storage remain pending and require permission-aware execution.
-- Marked-item transfers between personal bags and personal bank remain pending; they need a verified transfer queue and destination validation.
+- Guild-bank inventory is enumerated through the client GuildBank UI APIs, with only viewable tabs exposed and deposit/withdraw permissions retained as tab metadata. Its item reads are separate from `C_Container` and use the guild-bank tab APIs. Guild-bank deposits and withdrawals are not implemented.
+- The **Transfer Marked** action moves marked character-bag items to verified empty character-bank slots. It validates the item with `C_Bank.IsItemAllowedInBankType`, checks for a compatible empty destination, uses the client container pickup API, verifies the result and clears the mark only after success.
+- Marked-item transfers do not merge into partial stacks yet. Items remain in place when no empty bank slot is available.
+- The native **Deposit Reagents** button calls `C_Bank.AutoDepositItemsIntoBank(Enum.BankType.Character)`, which follows the bank's configured deposit rules and can therefore deposit other enabled item categories as well. A preflight check blocks the native bulk action when a locked or trash-marked item may be deposited, or when that eligibility check cannot be completed.
+- The main inventory frame is a management view. Full native drag-and-drop behaviour, automatic interception of all native client moves and destructive trash cleanup are not implemented.
+- Item-state keys use item GUIDs when exposed by the client. On clients without item GUIDs, the fallback is location-based, so manually moving an item can prevent a saved flag from following it to its new slot.
 
 ## References
 
