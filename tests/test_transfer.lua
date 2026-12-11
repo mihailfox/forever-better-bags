@@ -105,8 +105,9 @@ namespace.ItemManager = {
     STATE = { NONE = 0, LOCKED = 1, TO_BANK = 2, TRASH = 3 },
     FLAG_STATES = { locked = 1, toBank = 2, trash = 3 },
 }
-function namespace.ItemManager.GetState(item)
-    return namespace.Database.GetItemState(item.key)
+function namespace.ItemManager.GetState(itemOrKey)
+    local key = type(itemOrKey) == "table" and itemOrKey.key or itemOrKey
+    return namespace.Database.GetItemState(key)
 end
 function namespace.ItemManager.IsBankMarked(item)
     return namespace.ItemManager.GetState(item) == namespace.ItemManager.STATE.TO_BANK
