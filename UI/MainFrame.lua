@@ -313,9 +313,11 @@ local function RenderItemButton(button, slot)
         return
     end
 
+    local settings = NS.db and NS.db.global and NS.db.global.settings
+    local showIndicators = not settings or settings.showManagementIndicators ~= false
     local state = NS.ItemManager.GetState(item)
     local statusText = ""
-    if state then
+    if showIndicators and state then
         if state.locked then
             statusText = statusText .. "|cffffffffL|r"
         end
