@@ -1,6 +1,5 @@
 local namespace = {}
 local eventHandler
-local buttonScripts = {}
 local buttonVisible = false
 local nativeCalls = 0
 
@@ -13,9 +12,7 @@ local button = {
     SetText = function() end,
     SetPoint = function() end,
     SetFrameLevel = function() end,
-    SetScript = function(_, scriptName, callback)
-        buttonScripts[scriptName] = callback
-    end,
+    SetScript = function() end,
     Hide = function() buttonVisible = false end,
     Show = function() buttonVisible = true end,
 }
