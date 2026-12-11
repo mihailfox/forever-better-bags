@@ -112,6 +112,17 @@ end
 
 local function RefreshContainerButtons()
     local frame = NS.UI.frame
+    local selectedExists = frame.selectedContainer == "all"
+    for _, container in ipairs(NS.Storage.containers) do
+        if container.id == frame.selectedContainer then
+            selectedExists = true
+            break
+        end
+    end
+    if not selectedExists then
+        frame.selectedContainer = "all"
+    end
+
     for _, button in ipairs(frame.containerButtons) do
         button:Hide()
         button:SetParent(nil)
@@ -138,7 +149,29 @@ local function RefreshContainerButtons()
     AddContainerButton("all", "All Bags", 1)
     local order = 2
     for _, container in ipairs(NS.Storage.containers) do
-        local label = container.label
+        local shortLabels = {
+            ["Quiver / arrow bag"] = "Quiver",
+            ["Ammo pouch"] = "Ammo",
+            ["Soul bag / pouch"] = "Soul Bag",
+            ["Leatherworking bag"] = "Leather",
+            ["Inscription bag"] = "Inscription",
+            ["Herb bag / pouch"] = "Herbs",
+            ["Enchanting bag"] = "Enchanting",
+            ["Engineering bag"] = "Engineering",
+            ["Keyring-compatible storage"] = "Keys",
+            ["Gem bag"] = "Gems",
+            ["Mining bag"] = "Mining",
+            ["Fishing bag / tackle box"] = "Fishing",
+            ["Cooking bag"] = "Cooking",
+            ["Alchemy bag"] = "Alchemy",
+            ["Blacksmithing bag"] = "Smithing",
+            ["First Aid bag"] = "First Aid",
+            ["Jewelcrafting bag"] = "Jewelcraft",
+            ["Skinning bag"] = "Skinning",
+            ["Tailoring bag"] = "Tailoring",
+            ["Reagent bag"] = "Reagents",
+        }
+        local label = shortLabels[container.bagKind] or container.label
         if #label > 10 then
             label = label:sub(1, 9) .. "."
         end
