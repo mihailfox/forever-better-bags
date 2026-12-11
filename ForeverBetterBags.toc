@@ -19,5 +19,6 @@ Transfer/StackTransfer.lua
 Transfer/GuildBankTransfer.lua
 Options.lua
 UI/StackSplit.lua
+UI/ItemHotkeys.lua
 UI/MainFrame.lua
 UI/BankButton.lua
