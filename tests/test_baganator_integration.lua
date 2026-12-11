@@ -92,11 +92,11 @@ _G.Baganator = {
     Config = {
         Options = { VIEW_TYPE = "view_type" },
         value = "category",
-        Get = function(self)
-            return self.value
+        Get = function()
+            return _G.Baganator.Config.value
         end,
-        Set = function(self, _, value)
-            self.value = value
+        Set = function(_, value)
+            _G.Baganator.Config.value = value
         end,
     },
     API = {
