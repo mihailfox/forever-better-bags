@@ -1,0 +1,181 @@
+name: Publish to CurseForge
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing version tag to publish (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge-${{ inputs.release_tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate and package addon
+    uses: ./.github/workflows/ci.yml
+    with:
+      source_ref: ${{ inputs.release_tag || github.ref }}
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish release assets
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out tagged source and history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download validated addon package
+        uses: actions/download-artifact@v8
+        with:
+          name: ForeverBetterBags-${{ github.sha }}
+          path: dist
+
+      - name: Validate release tag and addon version
+        id: release
+        env:
+          REQUESTED_RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${REQUESTED_RELEASE_TAG}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+
+          if [[ "${TAG}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.[0-9]+)?$ ]]; then
+            TAG_VERSION="${BASH_REMATCH[1]}"
+            if [[ "${TAG}" == *-beta.* ]]; then
+              RELEASE_TYPE="beta"
+            else
+              RELEASE_TYPE="release"
+            fi
+          else
+            echo "Unsupported tag: ${TAG}"
+            exit 1
+          fi
+
+          TOC_VERSION="$(sed -nE 's/^## Version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$/\1/p' ForeverBetterBags.toc)"
+          if [[ "${TAG_VERSION}" != "${TOC_VERSION}" ]]; then
+            echo "Tag version ${TAG_VERSION} does not match TOC version ${TOC_VERSION}."
+            exit 1
+          fi
+
+          test -s dist/ForeverBetterBags.zip
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${TAG_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "release_type=${RELEASE_TYPE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate changelog
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if PREVIOUS_TAG="$(git describe --tags --abbrev=0 "${RELEASE_TAG}^" 2>/dev/null)"; then
+            git log --no-merges --format='- %s (%h)' "${PREVIOUS_TAG}..${RELEASE_TAG}" > dist/changelog.md
+          else
+            git log --no-merges -n 20 --format='- %s (%h)' "${RELEASE_TAG}" > dist/changelog.md
+          fi
+          if [[ ! -s dist/changelog.md ]]; then
+            echo "Automated upload for ${RELEASE_TAG}." > dist/changelog.md
+          fi
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TITLE="Forever Better Bags ${RELEASE_TAG}"
+
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" --title "${TITLE}" --notes-file dist/changelog.md
+            gh release upload "${RELEASE_TAG}" dist/ForeverBetterBags.zip --clobber
+          else
+            release_args=(
+              "${RELEASE_TAG}"
+              dist/ForeverBetterBags.zip
+              --title "${TITLE}"
+              --notes-file dist/changelog.md
+            )
+            if [[ "${RELEASE_TYPE}" == "beta" ]]; then
+              release_args+=(--prerelease)
+            fi
+            gh release create "${release_args[@]}"
+          fi
+
+      - name: Upload addon to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${CF_API_TOKEN}" ]]; then
+            echo "Missing Actions secret: CF_API_TOKEN."
+            exit 1
+          fi
+          if [[ ! "${CF_PROJECT_ID}" =~ ^[0-9]+$ ]]; then
+            echo "Missing or invalid Actions secret: CF_PROJECT_ID."
+            exit 1
+          fi
+          if [[ -z "${CF_GAME_VERSION}" ]]; then
+            echo "Missing Actions variable: CF_GAME_VERSION."
+            exit 1
+          fi
+
+          CHANGELOG="$(cat dist/changelog.md)"
+          METADATA="$(jq -n \
+            --arg changelog "${CHANGELOG}" \
+            --arg releaseType "${RELEASE_TYPE}" \
+            --arg displayName "Forever Better Bags ${RELEASE_TAG}" \
+            --arg gameVersion "${CF_GAME_VERSION}" \
+            '{
+              changelog: $changelog,
+              changelogType: "markdown",
+              displayName: $displayName,
+              gameVersionNames: [$gameVersion],
+              releaseType: $releaseType
+            }')"
+
+          RESPONSE="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "X-Api-Token: ${CF_API_TOKEN}" \
+            --form-string "metadata=${METADATA}" \
+            --form "file=@dist/ForeverBetterBags.zip;type=application/zip" \
+            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file")"
+
+          FILE_ID="$(printf '%s' "${RESPONSE}" | jq -r '.id // empty')"
+          if [[ -z "${FILE_ID}" ]]; then
+            echo "CurseForge did not return an uploaded file ID."
+            printf '%s\n' "${RESPONSE}"
+            exit 1
+          fi
+          echo "Uploaded ${RELEASE_TAG} to CurseForge (file ID ${FILE_ID})."
