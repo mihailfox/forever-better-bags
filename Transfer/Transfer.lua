@@ -41,10 +41,10 @@ local function IsProtected(item)
     end
 
     local state = NS.ItemManager.GetState(item)
-    if state and state.locked then
+    if state == NS.ItemManager.STATE.LOCKED then
         return true, "Item is locked."
     end
-    if state and state.trash then
+    if state == NS.ItemManager.STATE.TRASH then
         return true, "Item is marked as trash."
     end
 
