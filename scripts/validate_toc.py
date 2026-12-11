@@ -15,9 +15,8 @@ EXPECTED_SAVED_VARIABLE = "ForeverBetterBagsDB"
 EXPECTED_FIRST_FILE = "Core.lua"
 ADDON_FOLDER = "ForeverBetterBags"
 EXPECTED_BINDINGS = (
-    "FBB_TOGGLE_ITEM_LOCK",
-    "FBB_TOGGLE_ITEM_TRASH",
-    "FBB_TOGGLE_ITEM_BANK",
+    "FBB_CYCLE_ITEM_STATE",
+    "FBB_TOGGLE_TRASH_STATE",
 )
 
 
@@ -92,7 +91,7 @@ def validate_bindings(bindings_path: Path) -> None:
 
     if tuple(binding_names) != EXPECTED_BINDINGS:
         raise TocValidationError(
-            "Bindings.xml must define exactly the three Better Bags item-state shortcuts"
+            "Bindings.xml must define exactly the two Better Bags item-state shortcuts"
         )
 
 
