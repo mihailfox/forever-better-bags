@@ -7,5 +7,6 @@ require("tests.test_database")
 require("tests.test_item_manager")
 require("tests.test_storage")
 require("tests.test_bank_storage")
+require("tests.test_bank_actions")
 
 print("All Forever Better Bags tests passed.")
