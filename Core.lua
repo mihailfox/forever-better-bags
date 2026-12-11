@@ -4,9 +4,29 @@ NS.ADDON_TITLE = "Forever Better Bags"
 NS.VERSION = "0.1.0"
 NS.ADDON_ICON = "Interface\\Icons\\INV_Misc_Bag_10"
 
+BINDING_HEADER_FBB = "Forever Better Bags"
+BINDING_NAME_FBB_TOGGLE_INVENTORY = "Toggle Inventory Window"
+BINDING_NAME_FBB_OPEN_OPTIONS = "Open Options"
+
 function NS.Print(message)
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
         DEFAULT_CHAT_FRAME:AddMessage("|cff33aaff[Forever Better Bags]|r " .. tostring(message))
+    end
+end
+
+function FBB_ToggleInventory()
+    if NS.UI and NS.UI.Toggle then
+        NS.UI.Toggle()
+    elseif NS.Print then
+        NS.Print("The inventory window is not available yet.")
+    end
+end
+
+function FBB_OpenOptions()
+    if NS.Options and NS.Options.Open then
+        NS.Options.Open()
+    elseif NS.Print then
+        NS.Print("The options panel is not available yet.")
     end
 end
 
