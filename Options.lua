@@ -149,7 +149,7 @@ local function BuildPanel()
     local keyCard = CreateCard(
         content,
         "KEYBOARD SHORTCUTS",
-        "Assign your own keys in Game Menu > Key Bindings > AddOns > Forever Better Bags. " ..
+        "Assign your own keys in Options > Key Bindings > AddOns > Better Bags. " ..
             "No default keys are assigned, so existing game and addon bindings are left untouched.",
         270,
         132
