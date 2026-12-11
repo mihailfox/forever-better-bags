@@ -3,6 +3,9 @@ max_line_length = 140
 globals = {
     "C_Container",
     "C_Item",
+    "GameTooltip",
+    "GetItemInfo",
+    "GetItemQualityColor",
     "CreateFrame",
     "DEFAULT_CHAT_FRAME",
     "Enum",
@@ -20,5 +23,6 @@ globals = {
     "SlashCmdList",
     "SLASH_FOREVERBETTERBAGS1",
     "UnitName",
+    "UIParent",
     "wipe",
 }
