@@ -81,6 +81,7 @@ assert(loadfile("Storage/CharacterBags.lua"))("ForeverBetterBags", namespace)
 local containerCount, itemCount = namespace.Storage.Refresh()
 assert(containerCount == 7, "backpack, four equipped bags, reagent bag and keyring should be enumerated")
 assert(itemCount == 1, "one populated item slot should be found")
+assert(namespace.Storage.items[1].state == 0, "items without a management state default to state zero")
 
 local byID = {}
 for _, container in ipairs(namespace.Storage.containers) do
