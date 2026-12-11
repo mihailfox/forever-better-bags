@@ -147,7 +147,7 @@ local function GetCurrentHoveredItem(button)
     return nil
 end
 
-local function ApplyHoveredItemAction(actionLabel, action)
+local function ApplyHoveredItemAction(action)
     local button = GetHoveredItemButton()
     if not button or not button.item then
         NS.Print("Hover an item in Forever Better Bags before using this shortcut.")
