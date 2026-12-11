@@ -85,8 +85,22 @@ local iconRegion = {
 }
 local focusedRegion = iconRegion
 local mouseOverButton = false
+local cursorX, cursorY = 50, 50
 button.IsMouseOver = function()
     return mouseOverButton
+end
+button.IsShown = function()
+    return true
+end
+button.GetLeft = function() return 10 end
+button.GetRight = function() return 90 end
+button.GetBottom = function() return 10 end
+button.GetTop = function() return 90 end
+button.GetEffectiveScale = function() return 1 end
+
+local originalGetCursorPosition = _G.GetCursorPosition
+_G.GetCursorPosition = function()
+    return cursorX, cursorY
 end
 addonFrame.itemButtons = { button }
 namespace.UI.frame = addonFrame
@@ -138,6 +152,66 @@ assert(tooltip.doubleLines[1][2] == "Ctrl+I, Alt+I", "tooltip shows both cycle k
 assert(tooltip.doubleLines[2][1] == "Toggle Trash State", "tooltip lists the Trash shortcut")
 assert(tooltip.doubleLines[2][2] == "Ctrl+T", "tooltip shows the Trash key assignment")
 assert(tooltip.lines[2]:find("AddOns > Better Bags", 1, true), "tooltip explains where shortcuts are configured")
+-- ShowItemTooltip builds the item tooltip and appends shortcut rows itself.
+local liveTooltip = {
+    lines = {},
+    doubleLines = {},
+    handlers = {},
+    SetOwner = function(self, owner)
+        self.owner = owner
+    end,
+    SetHyperlink = function(self, link)
+        self.link = link
+        if self.handlers.OnTooltipSetItem then
+            self.handlers.OnTooltipSetItem(self)
+        end
+    end,
+    ClearLines = function(self)
+        self.lines = {}
+        self.doubleLines = {}
+        self.fbbBetterBagsItem = nil
+    end,
+    AddLine = function(self, text)
+        self.lines[#self.lines + 1] = text
+    end,
+    AddDoubleLine = function(self, left, right)
+        self.doubleLines[#self.doubleLines + 1] = { left, right }
+    end,
+    HookScript = function(self, scriptName, callback)
+        self.handlers[scriptName] = callback
+    end,
+    Show = function(self)
+        self.shown = true
+    end,
+    Hide = function(self)
+        self.shown = false
+    end,
+}
+local originalGameTooltip = _G.GameTooltip
+_G.GameTooltip = liveTooltip
+_G.GetBindingKey = function(command)
+    local keys = bindingMap[command] or {}
+    return keys[1], keys[2]
+end
+_G.GetBindingText = function(key)
+    local labels = {
+        ["CTRL-I"] = "Ctrl+I",
+        ["ALT-I"] = "Alt+I",
+        ["CTRL-T"] = "Ctrl+T",
+    }
+    return labels[key] or key
+end
+namespace.UI.ShowItemTooltip(button)
+assert(liveTooltip.owner == button, "item tooltip is anchored to the item button")
+assert(liveTooltip.link == item.itemLink, "item hyperlink is shown")
+assert(liveTooltip.shown, "item tooltip is displayed")
+assert(liveTooltip.lines[1] == "State 0: No change", "live tooltip shows item state")
+assert(liveTooltip.lines[2] == "Better Bags shortcuts", "live tooltip shows shortcut heading")
+assert(#liveTooltip.doubleLines == 2, "live tooltip shows both shortcuts")
+_G.GetBindingKey = originalGetBindingKey
+_G.GetBindingText = originalGetBindingText
+_G.GameTooltip = originalGameTooltip
+
 _G.GetBindingKey = originalGetBindingKey
 _G.GetBindingText = originalGetBindingText
 
@@ -199,21 +273,28 @@ assert(currentState == 1, "fallback cycles from state 0 to state 1")
 assert(refreshCount == 7, "fallback refreshes the UI")
 
 local previousRefreshCount = refreshCount
-focusedRegion = iconRegion
-mouseOverButton = false
-namespace.Storage.items = {}
-assert(namespace.UI.ToggleHoveredItemTrashState() == false, "stale item locations are rejected")
-assert(currentState == 1, "stale item does not have its state changed")
-
--- A stale OnEnter/OnLeave cache must not be used when the cursor is elsewhere.
-namespace.UI.hoveredItemButton = nil
 focusedRegion = nil
 mouseOverButton = false
+namespace.UI.hoveredItemButton = nil
+namespace.Storage.items = {}
+-- The already-rendered item carries its persistent item key; no rescan is needed
+-- between mouse focus resolution and the state change.
+assert(namespace.UI.CycleHoveredItemState(), "cursor geometry resolves item without focus APIs")
+assert(currentState == 2, "geometry-resolved item changes to state 2")
+assert(refreshCount == previousRefreshCount + 1, "geometry fallback refreshes the UI")
+
+-- Moving outside every item must clear the hover target.
+cursorX, cursorY = 150, 150
+namespace.UI.UpdateHoveredItemButton()
+assert(namespace.UI.hoveredItemButton == nil, "pointer outside the item clears hovered target")
+
+local noHoverRefreshCount = refreshCount
 assert(namespace.UI.CycleHoveredItemState() == false, "shortcuts require the cursor to be over an item")
 assert(messages[#messages]:find("Hover an item in Forever Better Bags", 1, true), "missing-hover message is clear")
-assert(refreshCount == previousRefreshCount, "invalid target does not refresh the UI")
+assert(refreshCount == noHoverRefreshCount, "invalid target does not refresh the UI")
 
 _G.GetMouseFocus = originalGetMouseFocus
 _G.GetMouseFoci = originalGetMouseFoci
+_G.GetCursorPosition = originalGetCursorPosition
 
 print("Item-hotkey tests passed.")
