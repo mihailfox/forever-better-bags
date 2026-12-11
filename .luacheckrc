@@ -4,6 +4,7 @@ globals = {
     "C_Container",
     "CursorHasItem",
     "GetCursorInfo",
+    "GetMouseFoci",
     "PickupContainerItem",
     "C_Bank",
     "C_GuildBank",
