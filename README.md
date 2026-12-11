@@ -8,7 +8,7 @@ It is designed to manage character bags and supported storage locations through 
 
 - Manage character backpack and equipped bags.
 - Recognize normal bags, quivers, ammo pouches, soul bags, reagent bags and profession-specific bags (including herb, mining, enchanting, leatherworking, engineering, inscription, fishing, cooking, alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families).
-- Support Forever's dedicated reagent-bag equipment slot and the reagent bag contents.
+- Support Forever's dedicated reagent-bag equipment slot (BagIndex 5) and display its contents separately from normal bags.
 - Lock items, mark trash and mark items for bank transfer.
 - Integrate character bank tabs (through the Forever bank API), the dedicated reagent-bag container, keyring and viewable guild-bank tabs.
 - Provide a unified inventory interface with Forever-native styling.
@@ -24,7 +24,7 @@ The model distinguishes:
 - **Bag kind:** a user-facing classification such as quiver, ammo pouch, soul bag, herb bag, mining bag, enchanting bag, leatherworking bag, engineering bag or reagent bag.
 - **Item state:** independent lock, trash and bank-transfer flags.
 
-The dedicated reagent-bag slot in Forever is not the same thing as an ordinary profession bag equipped in one of the four standard bag slots.
+The dedicated reagent-bag slot in Forever is not the same thing as an ordinary profession bag equipped in one of the four standard bag slots. Forever 1.60.1 exposes this equipped reagent bag, rather than a separate reagent-bank storage type.
 
 ## Compatibility
 
