@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Forever Better Bags
-## Notes: Unified inventory management for bags and storage in WoW Forever.
+## Notes: Persistent item states and storage transfers for Baganator Single View on WoW Forever.
 ## IconTexture: Interface\\Icons\\INV_Misc_Bag_10
 ## Version: 0.1.0
 ## SavedVariables: ForeverBetterBagsDB
