@@ -142,6 +142,9 @@ local function BuildPanel()
         settings.showManagementIndicators,
         function(value)
             settings.showManagementIndicators = value
+            if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+                NS.BaganatorIntegration.RefreshButtons()
+            end
         end
     )
     indicators:SetPoint("TOPLEFT", itemCard, "TOPLEFT", 18, -64)
