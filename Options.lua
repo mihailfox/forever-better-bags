@@ -159,7 +159,7 @@ local function BuildPanel()
     local transferCard = CreateCard(
         content,
         "REAGENT TRANSFERS",
-        "Automatic depositing will be implemented with the personal-bank adapter. Manual depositing remains the default.",
+        "Uses Forever's native character-bank auto-deposit and follows the bank tab's eligible-item deposit rules. Automatic mode is disabled by default.",
         270,
         116
     )
@@ -176,9 +176,10 @@ local function BuildPanel()
     local supportedCard = CreateCard(
         content,
         "SUPPORTED BAG FAMILIES",
-        "The item engine identifies quivers, ammo pouches, soul bags and profession-specific bags "
-            .. "(herb, mining, enchanting, leatherworking, engineering, inscription and gems). "
-            .. "Forever's dedicated reagent-bag slot is tracked separately.",
+        "Bag compatibility comes from the client's item-family metadata: quivers, ammo pouches, soul bags, "
+            .. "herb, mining, enchanting, leatherworking, engineering, inscription, gem, fishing, cooking, "
+            .. "alchemy, blacksmithing, First Aid, jewelcrafting, skinning and tailoring families. "
+            .. "Forever's dedicated reagent-bag slot is a separate container.",
         404,
         150
     )
