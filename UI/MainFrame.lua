@@ -119,8 +119,8 @@ local function RefreshContainerButtons()
     wipe(frame.containerButtons)
 
     local function AddContainerButton(id, label, order)
-        local button = CreateTextButton(frame, label, 66, 24)
-        button:SetPoint("TOPLEFT", frame, "TOPLEFT", 18 + ((order - 1) * 70), -52)
+        local button = CreateTextButton(frame.containerContent, label, 66, 24)
+        button:SetPoint("TOPLEFT", frame.containerContent, "TOPLEFT", (order - 1) * 70, 0)
         button:SetScript("OnClick", function()
             frame.selectedContainer = id
             RefreshContainerButtons()
@@ -145,6 +145,10 @@ local function RefreshContainerButtons()
         AddContainerButton(container.id, label, order)
         order = order + 1
     end
+
+    frame.containerContent:SetWidth(math.max(1, ((order - 2) * 70) + 66))
+    frame.containerContent:SetHeight(24)
+    frame.containerScroll:SetHorizontalScroll(0)
 end
 
 local function HideContextMenu()
@@ -345,6 +349,22 @@ local function CreateFrameUI()
     frame.filterButtons = {}
     frame.selectedContainer = "all"
     frame.selectedFilter = "all"
+
+    local containerScroll = CreateFrame("ScrollFrame", nil, frame)
+    containerScroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -52)
+    containerScroll:SetSize(FRAME_WIDTH - 36, 24)
+    containerScroll:EnableMouseWheel(true)
+
+    local containerContent = CreateFrame("Frame", nil, containerScroll)
+    containerContent:SetSize(FRAME_WIDTH - 36, 24)
+    containerScroll:SetScrollChild(containerContent)
+    containerScroll:SetScript("OnMouseWheel", function(self, delta)
+        local current = self:GetHorizontalScroll() or 0
+        local maximum = self:GetHorizontalScrollRange() or 0
+        self:SetHorizontalScroll(math.max(0, math.min(maximum, current - (delta * 70))))
+    end)
+    frame.containerScroll = containerScroll
+    frame.containerContent = containerContent
 
     local filters = {
         { key = "all", label = "All", width = 52 },
