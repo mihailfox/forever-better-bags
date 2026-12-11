@@ -26,6 +26,7 @@ globals = {
     "GetGuildBankItemLink",
     "GetItemInfo",
     "GetBindingKey",
+    "GetBindingText",
     "GetItemQualityColor",
     "GetCurrentGuildBankTab",
     "GetGuildBankItemInfo",
