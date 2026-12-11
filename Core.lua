@@ -35,7 +35,7 @@ local function PrintHelp()
     NS.Print("/fbb - toggle Baganator's combined backpack view")
     NS.Print("/fbb scan - scan character bags and report discovered containers")
     NS.Print("/fbb bagtypes - explain detected bag families")
-    NS.Print("/fbb options - open addon options (coming in a later phase)")
+    NS.Print("/fbb options - open Forever Better Bags options")
 end
 
 local function HandleSlashCommand(message)
