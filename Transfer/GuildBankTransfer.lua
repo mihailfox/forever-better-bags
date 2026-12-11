@@ -123,7 +123,14 @@ end
 function NS.GuildBankTransfer.Withdraw(tab, slot)
     local permission, reason = GetTabPermissions(tab)
     if not permission then return false, reason end
-    if permission.remaining <= 0 then
+    local guildLeader = type(IsGuildLeader) == "function" and IsGuildLeader() == true
+    if permission.dailyLimit == 0 and not guildLeader then
+        return false, "This guild-bank tab is deposit-only for your rank."
+    end
+    if permission.stacksPerDay == 0 and not guildLeader then
+        return false, "Your rank has no withdrawal permission for this tab."
+    end
+    if permission.remaining == 0 and not guildLeader then
         return false, "No guild-bank withdrawals remain for this tab today."
     end
     local texture, count, locked = GetGuildBankItemInfo(tab, slot)
