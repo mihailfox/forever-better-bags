@@ -6,13 +6,15 @@ Target: WoW Forever 1.60.1 (Interface 16001).
 
 Forever 1.60.1 adds a dedicated reagent-bag equipment slot. Its contents are represented as a separate container from the four regular equipped bag containers. The addon therefore treats the reagent bag as a storage location with its own container kind.
 
-This must not be confused with ordinary profession bags. Herb, mining, enchanting, leatherworking, engineering and other restricted bags may be equipped in the normal bag slots and are identified by their item-family bitmask.
+This must not be confused with ordinary profession bags. Quivers, ammo pouches, soul bags and profession-specific bags may be equipped in the normal four bag slots and are identified by their item-family bitmask.
 
 ## Item-family flags
 
-The classic item-family bit flags used by the client include:
+Item-family values are bit flags. Several bits may be combined on one item or bag; they must never be treated as mutually exclusive enum values.
 
-| Family | Value | Container family |
+The Forever C_Item.GetItemFamily API documentation includes the following family flags:
+
+| Family | Value | Container family / classification |
 |---|---:|---|
 | Arrows | 1 | Quiver |
 | Bullets | 2 | Ammo pouch |
@@ -25,8 +27,16 @@ The classic item-family bit flags used by the client include:
 | Keys | 256 | Key-compatible storage |
 | Gems | 512 | Gem bag |
 | Mining supplies | 1024 | Mining bag |
+| Fishing supplies | 32768 | Fishing bag / tackle box |
+| Cooking supplies | 65536 | Cooking bag |
+| Alchemy | 2097152 | Alchemy bag |
+| Blacksmithing | 4194304 | Blacksmithing bag |
+| First Aid | 8388608 | First Aid bag |
+| Jewelcrafting | 16777216 | Jewelcrafting bag |
+| Skinning | 33554432 | Skinning bag |
+| Tailoring | 67108864 | Tailoring bag |
 
-These are bit flags. A bag or item can carry more than one flag. Do not compare family masks as simple enum values.
+The API also defines family bits for soulbound equipment, vanity pets, currency tokens, quest items, toys and archaeology. These are retained in the family map even though they are not currently expected to correspond to separate bag types in the Forever Classic ruleset.
 
 The addon reads the bag family from the second return value of C_Container.GetContainerNumFreeSlots(containerIndex) and reads item family from C_Item.GetItemFamily(itemID) when available. Legacy global API fallbacks are retained.
 
@@ -53,5 +63,6 @@ The global legacy equivalents are used when present.
 ## References
 
 - Warcraft Wiki API reference: C_Container.GetContainerNumFreeSlots (Forever 1.60.1 support).
-- Warcraft Wiki API reference: C_Item.GetItemFamily and ItemFamily bit flags.
+- Warcraft Wiki API reference: C_Item.GetItemFamily (Forever 1.60.1 support).
+- Warcraft Wiki ItemFamily reference: family bit values and professions.
 - WoW Forever 1.60.1 reference: reagent-bag slot and profession bag behaviour.
