@@ -66,7 +66,8 @@ namespace.Storage = {
     Refresh = function() end,
 }
 namespace.ItemManager = {
-    GetState = function(item) return item.state end,
+    STATE = { LOCKED = 1, TO_BANK = 2, TRASH = 3 },
+    GetState = function(item) return item.state or 0 end,
 }
 namespace.UI = { RefreshIfShown = function() end }
 namespace.db = { global = { settings = { autoDepositBankItems = false } } }
@@ -98,7 +99,7 @@ namespace.Storage.items = {
         containerKind = "backpack",
         containerIndex = 0,
         slotIndex = 1,
-        state = { locked = true },
+        state = 1,
     },
 }
 local protectedDeposit, protectedReason = namespace.BankActions.CanAutoDeposit()
@@ -109,7 +110,7 @@ local depositAfterLock = namespace.BankActions.DepositReagents()
 assert(depositAfterLock == false, "locked item blocks actual deposit operation")
 assert(nativeCalls == 2, "native deposit API is not called with locked items")
 
-namespace.Storage.items[1].state = { trash = true }
+namespace.Storage.items[1].state = 3
 local trashDeposit = namespace.BankActions.CanAutoDeposit()
 assert(trashDeposit == false, "trash-marked eligible item blocks bulk deposit")
 
@@ -118,7 +119,7 @@ local excludedDeposit = namespace.BankActions.CanAutoDeposit()
 assert(excludedDeposit == true, "protected item explicitly excluded by bank flags does not block deposit")
 
 C_Bank.IsItemAllowedInBankType = nil
-namespace.Storage.items[1].state = { locked = true }
+namespace.Storage.items[1].state = 1
 local unknownEligibilityDeposit = namespace.BankActions.CanAutoDeposit()
 assert(unknownEligibilityDeposit == false, "unknown eligibility conservatively blocks protected item")
 

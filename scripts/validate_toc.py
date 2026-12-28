@@ -7,12 +7,17 @@ import argparse
 import re
 import sys
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 
 REQUIRED_METADATA = ("Interface", "Title", "Version", "SavedVariables")
 EXPECTED_SAVED_VARIABLE = "ForeverBetterBagsDB"
 EXPECTED_FIRST_FILE = "Core.lua"
 ADDON_FOLDER = "ForeverBetterBags"
+EXPECTED_BINDINGS = (
+    "FBB_CYCLE_ITEM_STATE",
+    "FBB_TOGGLE_TRASH_STATE",
+)
 
 
 class TocValidationError(Exception):
@@ -55,6 +60,41 @@ def parse_toc(toc_path: Path) -> tuple[dict[str, str], list[str]]:
     return metadata, files
 
 
+def validate_bindings(bindings_path: Path) -> None:
+    try:
+        bindings_root = ET.parse(bindings_path).getroot()
+    except ET.ParseError as exc:
+        raise TocValidationError(f"Invalid Bindings.xml: {exc}") from exc
+
+    if bindings_root.tag != "Bindings":
+        raise TocValidationError("Bindings.xml must have a Bindings root element")
+
+    bindings = bindings_root.findall("Binding")
+    binding_names = []
+    for index, binding in enumerate(bindings):
+        name = binding.get("name")
+        if not name or name in binding_names or not (binding.text or "").strip():
+            raise TocValidationError(
+                "Bindings.xml contains an unnamed, duplicate or empty binding"
+            )
+        binding_names.append(name)
+
+        if binding.get("category") != "BINDING_HEADER_FBB":
+            raise TocValidationError(
+                f"Binding {name} must use category='BINDING_HEADER_FBB' to create the Better Bags section"
+            )
+
+        if binding.get("header") is not None:
+            raise TocValidationError(
+                "Bindings.xml must use the named category instead of the legacy header attribute"
+            )
+
+    if tuple(binding_names) != EXPECTED_BINDINGS:
+        raise TocValidationError(
+            "Bindings.xml must define exactly the two Better Bags item-state shortcuts"
+        )
+
+
 def validate_toc(toc_path: Path) -> list[str]:
     if not toc_path.is_file():
         raise TocValidationError(f"TOC file does not exist: {toc_path}")
@@ -77,6 +117,11 @@ def validate_toc(toc_path: Path) -> list[str]:
         raise TocValidationError(f"{EXPECTED_FIRST_FILE} must be the first TOC file entry")
     if len({entry.casefold() for entry in files}) != len(files):
         raise TocValidationError("Duplicate TOC file entries")
+
+    bindings_path = root / "Bindings.xml"
+    if not bindings_path.is_file():
+        raise TocValidationError("Bindings.xml is missing")
+    validate_bindings(bindings_path)
 
     for entry in files:
         candidate = (root / Path(*PurePosixPath(entry).parts)).resolve()
@@ -109,6 +154,7 @@ def build_package(toc_path: Path, files: list[str], output_path: Path) -> None:
         for entry in files:
             source = root / Path(*PurePosixPath(entry).parts)
             archive.write(source, f"{ADDON_FOLDER}/{entry}")
+        archive.write(root / "Bindings.xml", f"{ADDON_FOLDER}/Bindings.xml")
         corrupt_member = archive.testzip()
         if corrupt_member is not None:
             raise TocValidationError(f"Generated ZIP failed integrity check at {corrupt_member}")

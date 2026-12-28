@@ -12,7 +12,7 @@ local DEFAULTS = {
         },
     },
     characters = {},
-    schemaVersion = 2,
+    schemaVersion = 3,
 }
 
 local function CopyDefaults(source, destination)
@@ -31,6 +31,30 @@ local function CopyDefaults(source, destination)
         end
     end
     return destination
+end
+
+local function GetLegacyStateCode(state)
+    if type(state) == "number" then
+        if state == 1 or state == 2 or state == 3 then
+            return state
+        end
+        return 0
+    end
+
+    if type(state) ~= "table" then
+        return 0
+    end
+
+    -- Old releases allowed overlapping flags. Preserve the most protective
+    -- state when converting to the new single-state model.
+    if state.locked then
+        return 1
+    elseif state.trash then
+        return 3
+    elseif state.toBank then
+        return 2
+    end
+    return 0
 end
 
 function NS.Database.GetCharacterKey()
@@ -70,30 +94,70 @@ function NS.Database.RunMigrations()
         end
         settings.autoDepositReagents = nil
         NS.db.schemaVersion = 2
+        version = 2
+    end
+
+    if version < 3 then
+        for _, characterData in pairs(NS.db.characters or {}) do
+            local items = characterData.items or {}
+            for itemKey, legacyState in pairs(items) do
+                local stateCode = GetLegacyStateCode(legacyState)
+                if stateCode == 0 then
+                    items[itemKey] = nil
+                else
+                    items[itemKey] = stateCode
+                end
+            end
+        end
+        NS.db.schemaVersion = 3
     end
 end
 
 function NS.Database.GetItemState(itemKey)
     if not NS.charDB or not itemKey then
-        return nil
+        return 0
     end
-    return NS.charDB.items[itemKey]
+    local value = tonumber(NS.charDB.items[itemKey]) or 0
+    if value == 1 or value == 2 or value == 3 then
+        return value
+    end
+    return 0
 end
 
-function NS.Database.SetItemFlag(itemKey, flag, value)
+function NS.Database.SetItemState(itemKey, value)
     if not NS.charDB or not itemKey then
         return false
     end
-    if flag ~= "locked" and flag ~= "trash" and flag ~= "toBank" then
+
+    value = tonumber(value)
+    if not value or value % 1 ~= 0 or value < 0 or value > 3 then
         return false
     end
 
-    local state = NS.charDB.items[itemKey] or {}
-    state[flag] = value and true or false
-    if not state.locked and not state.trash and not state.toBank then
+    if value == 0 then
         NS.charDB.items[itemKey] = nil
     else
-        NS.charDB.items[itemKey] = state
+        NS.charDB.items[itemKey] = value
+    end
+    return true
+end
+
+function NS.Database.SetItemFlag(itemKey, flag, enabled)
+    local flagStates = {
+        locked = 1,
+        toBank = 2,
+        trash = 3,
+    }
+    local targetState = flagStates[flag]
+    if not targetState then
+        return false
+    end
+
+    local currentState = NS.Database.GetItemState(itemKey)
+    if enabled then
+        return NS.Database.SetItemState(itemKey, targetState)
+    elseif currentState == targetState then
+        return NS.Database.SetItemState(itemKey, 0)
     end
     return true
 end

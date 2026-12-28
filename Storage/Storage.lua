@@ -138,8 +138,9 @@ function NS.Storage.ScanContainer(descriptor)
                 itemFamily = itemID and NS.Item.GetFamily(itemID) or nil,
                 isFiltered = info.isFiltered,
             }
-            item.state = NS.ItemManager and NS.ItemManager.GetState(key)
-                or (NS.Database and NS.Database.GetItemState(key) or nil)
+            item.state = (NS.ItemManager and NS.ItemManager.GetState(key))
+                or (NS.Database and NS.Database.GetItemState(key))
+                or 0
             results[#results + 1] = item
         end
     end

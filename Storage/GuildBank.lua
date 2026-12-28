@@ -114,7 +114,7 @@ eventFrame:SetScript("OnEvent", function(_, event)
     if NS.Storage and NS.Storage.Refresh then
         NS.Storage.Refresh()
     end
-    if NS.UI and NS.UI.RefreshIfShown then
-        NS.UI.RefreshIfShown()
+    if NS.BaganatorIntegration and NS.BaganatorIntegration.RefreshButtons then
+        NS.BaganatorIntegration.RefreshButtons()
     end
 end)

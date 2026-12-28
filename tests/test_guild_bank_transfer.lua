@@ -59,7 +59,8 @@ GetCurrentGuildBankTab = function() return 1 end
 
 namespace.CONTAINER_KIND = { GUILD_BANK_TAB = "guild_bank_tab" }
 namespace.ItemManager = {
-    GetState = function() return nil end,
+    STATE = { LOCKED = 1, TO_BANK = 2, TRASH = 3 },
+    GetState = function() return 0 end,
 }
 namespace.Storage = {
     GetContainerItemInfo = function()

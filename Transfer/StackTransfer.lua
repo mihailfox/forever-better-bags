@@ -35,7 +35,9 @@ end
 
 local function IsProtected(item)
     local state = NS.ItemManager.GetState(item)
-    return item.lockedByClient or (state and (state.locked or state.trash))
+    return item.lockedByClient
+        or state == NS.ItemManager.STATE.LOCKED
+        or state == NS.ItemManager.STATE.TRASH
 end
 
 local function IsPlayerItem(item)
